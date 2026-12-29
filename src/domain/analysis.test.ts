@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { analyse, MAX_DAYS } from './analysis';
+import { HORIZONS } from '../state/settings';
+import { defaultEnabledFamilies } from '../config/models';
+import { loadFixtures, FIXTURE_PLACE, FIXTURE_NOW } from '../../tests/fixtures';
+import { synthetic, unix } from '../../tests/synthetic';
+import { isThinHighCloud, predominantLayer, lowCloudClearingTime } from './clouds';
+import { buildHourSlots } from './aggregate';
+
+const base = {
+  latitude: FIXTURE_PLACE.lat,
+  longitude: FIXTURE_PLACE.lon,
+  horizonDays: 7,
+  aggregation: { method: 'auto' as const, enabledFamilies: defaultEnabledFamilies() },
+  windows: { durationHours: 2, priority: 'daylight' as const, minGhi: 0 },
+};
+
+describe('analysis of recorded real data', () => {
+  const a = analyse({ ...base, forecasts: loadFixtures(), now: FIXTURE_NOW })!;
+
+  it('groups days by local date starting today', () => {
+    expect(a.timezone).toBe('Europe/Berlin');
+    expect(a.days[0]!.dateKey).toBe('2026-12-29');
+    expect(a.days).toHaveLength(7);
+    for (const d of a.days) {
+      expect(d.sunrise).not.toBeNull();
+      expect(d.daylightHours).toBeGreaterThan(7);
+      expect(d.daylightHours).toBeLessThan(8);
+    }
+  });
+
+  it('always shows the day named in the headline, even beyond the chosen horizon', () => {
+    const short = analyse({ ...base, horizonDays: 4, forecasts: loadFixtures(true), now: FIXTURE_NOW })!;
+    expect(short.summary.focus?.dateKey).toBe('2027-01-03');
+    expect(short.days.map((d) => d.dateKey)).toEqual(a.days.slice(0, 6).map((d) => d.dateKey));
+  });
+
+  it('looks no further than the longest horizon for a bright day', () => {
+    expect(Math.max(...HORIZONS)).toBe(MAX_DAYS);
+    const start = unix('2026-12-03T23:00:00Z');
+    // Dull until one bright day, counted from today = 0.
+    const brightOn = (day: number) =>
+      analyse({
+        ...base,
+        now: start,
+        forecasts: ['icon_global', 'ifs', 'gfs'].map((id) =>
+          synthetic(id, start, 14 * 24, (t, cs) => ({ ghi: (Math.floor((t - 1 - start) / 86400) === day ? 1 : 0.1) * cs })),
+        ),
+      })!;
+    const last = brightOn(9);
+    expect(last.summary.nextBright?.dateKey).toBe('2026-12-13');
+    expect(last.days).toHaveLength(10);
+    const later = brightOn(10);
+    expect(later.summary.nextBright).toBeNull();
+    expect(later.days).toHaveLength(7);
+    expect(later.slots.at(-1)!.dateKey).toBe('2026-12-13');
+  });
+
+  it('computes daily irradiation consistent with the hourly data (Wh/m² = Σ hourly mean W/m² × 1 h)', () => {
+    const d = a.days[1]!;
+    const sum = a.slots.filter((s) => s.dateKey === d.dateKey).reduce((x, s) => x + (s.consensus.ghi?.value ?? 0), 0);
+    expect(d.irradiation).toBeCloseTo(sum, 6);
+    expect(d.irradiation!).toBeLessThan(d.clearSkyIrradiation);
+  });
+
+  it('does not offer windows that already ended', () => {
+    for (const w of a.rankedWindows) expect(w.end).toBeGreaterThan(FIXTURE_NOW);
+  });
+
+  it('produces a deterministic summary with an agreement statement', () => {
+    const again = analyse({ ...base, forecasts: loadFixtures(), now: FIXTURE_NOW })!;
+    expect(again.summary).toEqual(a.summary);
+    const keys = a.summary.sentences.map((m) => m.key);
+    // The next bright spell is on Thursday, but Friday is brighter still.
+    expect(a.summary.focus?.dateKey).toBe('2026-12-31');
+    expect(a.summary.bestUpcoming?.dateKey).toBe('2027-01-01');
+    expect(keys.at(-1)).toBe('summary.bestOverall');
+    expect(keys.some((k) => k.startsWith('summary.agree'))).toBe(true);
+  });
+});
+
+describe('cloud interpretation only claims what the data support', () => {
+  const DAY = unix('2026-12-03T23:00:00Z');
+  const ctx = { latitude: 52.52, longitude: 13.41, elevation: 38, timezone: 'Europe/Berlin', now: DAY };
+  const mk = (row: (cs: number, h: number) => Record<string, number>) =>
+    buildHourSlots(
+      ['icon_d2', 'ifs', 'gfs'].map((id) => synthetic(id, DAY, 24, (t, cs) => row(cs, (t - DAY) / 3600))),
+      ctx,
+      { method: 'auto', enabledFamilies: ['icon', 'ifs', 'gfs'] },
+    ).filter((s) => s.isDaylight);
+
+  it('thin high cloud with good transmission', () => {
+    const slots = mk((cs) => ({ ghi: 0.75 * cs, cloudHigh: 90, cloudMid: 5, cloudLow: 0, cloud: 90 }));
+    const csi = slots[2]!.csi;
+    expect(isThinHighCloud({ low: 0, mid: 5, high: 90, total: 90 }, csi)).toBe(true);
+    expect(predominantLayer(slots)).toBe('high');
+  });
+
+  it('does not call high cloud "thin" when radiation is low', () => {
+    expect(isThinHighCloud({ low: 0, mid: 5, high: 90, total: 90 }, 0.35)).toBe(false);
+  });
+
+  it('detects low cloud clearing during the day', () => {
+    const slots = mk((cs, h) => ({ ghi: (h < 12 ? 0.3 : 0.8) * cs, cloudLow: h < 12 ? 95 : 10, cloudMid: 0, cloudHigh: 0, cloud: h < 12 ? 95 : 10 }));
+    const t = lowCloudClearingTime(slots);
+    expect(t).not.toBeNull();
+    expect(predominantLayer(slots)).toBe('low');
+  });
+});

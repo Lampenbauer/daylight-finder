@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f7fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e182b" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta
+      name="description"
+      content="Daylight Finder – when will it be bright outside? Multi-model forecast of solar radiation, cloud layers and daylight quality."
+    />
+    <!-- Link previews need absolute addresses; change them when hosting elsewhere. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Daylight Finder" />
+    <meta property="og:title" content="When will it be bright outside again?" />
+    <meta property="og:description" content="Compares the sunshine and daylight forecasts of several weather models, hour by hour and on a map." />
+    <meta property="og:url" content="https://lampenbauer.github.io/daylight-finder/" />
+    <meta property="og:image" content="https://lampenbauer.github.io/daylight-finder/social-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Daylight Finder: the days ahead as arches of light under the sky of the selected hour" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Daylight Finder – Sunshine &amp; Daylight Forecast</title>
+    <script>
+      // Apply the stored or system theme before first paint to avoid a flash.
+      (function () {
+        try {
+          var raw = localStorage.getItem('daylight-finder.settings');
+          var pref = raw ? (JSON.parse(raw).state || {}).theme : 'system';
+          var dark = pref === 'dark' || ((!pref || pref === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
