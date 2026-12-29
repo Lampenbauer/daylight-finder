@@ -170,7 +170,7 @@ test('the cloud layers use the cloud fields unless another model is chosen', asy
   await useBasemap(page);
   const requested: string[] = [];
   page.on('request', (r) => {
-    if (r.url().includes('openmeteo.s3.amazonaws.com')) requested.push(r.url());
+    if (new URL(r.url()).hostname === 'openmeteo.s3.amazonaws.com') requested.push(r.url());
   });
   await page.goto(linkTo(`${BRIGHT_DAY}T11:00Z`, '&layer=cloudLow&mapmodel=gfs'));
   const map = page.getByTestId('map');
