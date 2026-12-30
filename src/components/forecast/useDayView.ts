@@ -27,13 +27,11 @@ export function useDayView(analysis: Analysis | null, now: number): DayView | nu
   const { dateKey: selDate, slotEnd } = useSelection();
   return useMemo(() => {
     if (!analysis) return null;
-    const { days, slots, timezone, summary } = analysis;
-    const todayKey = summary.todayKey;
+    const { days, slots, timezone } = analysis;
+    const todayKey = analysis.summary.todayKey;
     const dateKeys = days.map((d) => d.dateKey);
-    // Until something is chosen, everything shows the window named in the headline.
-    const focus = summary.focus && dateKeys.includes(summary.focus.dateKey) ? summary.focus : null;
-    const chosen = selDate !== null && dateKeys.includes(selDate);
-    const dateKey = chosen ? selDate : (focus?.dateKey ?? dateKeys[0] ?? todayKey);
+    // Until a day is chosen, everything shows today, which is the first day.
+    const dateKey = selDate !== null && dateKeys.includes(selDate) ? selDate : (dateKeys[0] ?? todayKey);
     const day = days.find((d) => d.dateKey === dateKey) ?? null;
     const daySlots = slots.filter((s) => s.dateKey === dateKey);
     const dayStart = startOfLocalDay(dateKey, timezone);
@@ -57,11 +55,9 @@ export function useDayView(analysis: Analysis | null, now: number): DayView | nu
     let selected: HourSlot | null = null;
     if (slotEnd !== null) selected = daySlots.find((s) => s.end === slotEnd) ?? null;
     if (!selected) {
-      // Default: the current hour in daylight, else the day's best window, else its best-scored hour.
+      // Default: the current hour while the sun is up, else the day's best window, else its best-scored hour.
       const current = dateKey === todayKey ? daySlots.find((s) => s.start <= now && s.end > now) : undefined;
-      const focusHour = chosen || !focus ? undefined : daySlots.find((s) => s.start === Math.max(focus.start, current?.start ?? 0));
-      if (focusHour) selected = focusHour;
-      else if (current?.isDaylight) selected = current;
+      if (current && current.sun.upFraction > 0) selected = current;
       else if (window) selected = daySlots.find((s) => s.start === window.start) ?? null;
       else {
         const scored = visible.filter((s) => s.score !== null);

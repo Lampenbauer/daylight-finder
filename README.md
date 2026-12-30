@@ -18,8 +18,8 @@ It runs entirely in the browser, with no backend and no API keys. The weather da
 
 **The answer first.** One sentence says when it gets bright, or how long it stays bright. Below it,
 4, 7 or 10 days share one horizon: the dotted arch is the light of a clear sky, the filled part is
-the light that gets through, and clouds and rain cover as much of it as forecast. The sky of the
-page takes its colour from the selected hour.
+the light that gets through, and clouds and rain cover as much of it as forecast. The page
+starts with today, and its sky takes its colour from the selected hour.
 
 **One hour everywhere.** Drag the sun along the arches, use the arrow keys or play the hours back.
 Sky, map, timeline and charts follow.

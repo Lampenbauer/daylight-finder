@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /** Shared, non-persisted selection used to link the sky, timeline, charts, details and map. */
 interface SelectionState {
-  /** Selected local date (YYYY-MM-DD) for the hourly views; null = the day named in the headline. */
+  /** Selected local date (YYYY-MM-DD) for the hourly views; null = today. */
   dateKey: string | null;
   /** Selected slot end time (Unix s). */
   slotEnd: number | null;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, horizontalOverflow, useFixtures } from './routes';
+import { BRIGHT_DAY, collectErrors, horizontalOverflow, linkTo, useFixtures } from './routes';
 
 /** Waits until the strip of days has stopped scrolling to the selected day. */
 async function stripAtRest(page: Page): Promise<number> {
@@ -73,22 +73,42 @@ test.describe('forecast page', () => {
     await expect(items.first()).toBeHidden();
   });
 
-  test('everything shows the window named in the headline until a day is selected', async ({ page }) => {
+  test('everything shows the current hour of today until a day is selected', async ({ page }) => {
     await useFixtures(page);
     await page.goto('./');
     const day = (n: number) => page.getByTestId('day-strip').getByRole('button').nth(n);
+    await expect(page.getByTestId('hero-answer')).toContainText('Sunday');
+    await expect(day(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('time-bar')).toContainText('Today, 29 Dec, 15:00–16:00');
+    await day(5).click();
     await expect(day(5)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('time-bar')).toContainText('Sunday, 3 Jan, 13:00–14:00');
-    await day(1).click();
-    await expect(day(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect(day(5)).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('time-bar')).toContainText('Tomorrow, 30 Dec, 11:00–12:00');
+    await expect(day(0)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('time-bar')).toContainText('Sunday, 3 Jan');
+  });
+
+  test('a different place starts with today', async ({ page }) => {
+    await useFixtures(page);
+    await page.goto('./');
+    const day = (n: number) => page.getByTestId('day-strip').getByRole('button').nth(n);
+    await day(3).click();
+    await expect(day(3)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/day=2027-01-01/);
+    await page.getByTestId('location-button').click();
+    const search = page.getByRole('dialog', { name: 'Search location' });
+    await search.getByText('Coordinates', { exact: true }).click();
+    await search.getByLabel('Latitude').fill('54.085');
+    await search.getByLabel('Longitude').fill('12.132');
+    await search.getByRole('button', { name: 'Use these coordinates' }).click();
+    await expect(page).toHaveURL(/loc=54\.085,12\.132/);
+    await expect(page).not.toHaveURL(/day=|at=/);
+    await expect(day(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('time-bar')).toContainText('Today, 29 Dec, 15:00–16:00');
   });
 
   test('the map follows directly after the hour bar, before the timeline and the charts', async ({ page }) => {
     await useFixtures(page);
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'Radiation on Sunday' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Radiation today' })).toBeVisible();
     const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
     const tops = [
       await top('time-bar'),
@@ -152,7 +172,7 @@ test.describe('forecast page', () => {
   test('the sun can be moved with the pointer and the keyboard, and the sky follows', async ({ page }) => {
     const errors = collectErrors(page);
     await useFixtures(page);
-    await page.goto('./');
+    await page.goto(linkTo(`${BRIGHT_DAY}T12:00Z`));
     const sun = page.getByRole('slider', { name: 'Choose an hour' });
     const sky = () => page.getByTestId('hero').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--sky-top'));
     await expect(sun).toHaveAttribute('aria-valuetext', /^Sunday, 13:00–14:00: Daylight Score 64/);
@@ -182,7 +202,7 @@ test.describe('forecast page', () => {
   test('on a phone a swipe scrolls the days, a tap picks an hour and the sun can be dragged', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'touch only');
     await useFixtures(page);
-    await page.goto('./');
+    await page.goto(linkTo(`${BRIGHT_DAY}T12:00Z`));
     const sun = page.getByTestId('sun');
     await expect(sun).toHaveAttribute('aria-valuetext', /^Sunday, 13:00/);
     const start = await stripAtRest(page);
@@ -239,9 +259,9 @@ test.describe('forecast page', () => {
     await useFixtures(page);
     await page.goto('./');
     const bar = page.getByTestId('time-bar');
-    await expect(bar).toContainText('13:00–14:00');
+    await expect(bar).toContainText('15:00–16:00');
     await bar.getByRole('button', { name: 'Play the hours' }).click();
-    await expect(bar).toContainText('Monday', { timeout: 10_000 });
+    await expect(bar).toContainText('Tomorrow', { timeout: 10_000 });
     await bar.getByRole('button', { name: 'Previous hour' }).click();
     await expect(bar.getByRole('button', { name: 'Play the hours' })).toBeVisible();
   });
@@ -373,7 +393,7 @@ test.describe('in German', () => {
     const dates = page.getByTestId('day-strip').getByTestId('day-date');
     const expected = ['29. Dez.', '30. Dez.', '31. Dez.', '1. Jan.', '2. Jan.', '3. Jan.', '4. Jan.'];
     await expect(dates).toHaveText(expected, { useInnerText: true });
-    await expect(page.getByTestId('time-bar')).toContainText('Sonntag, 3. Jan., 13–14 Uhr');
+    await expect(page.getByTestId('time-bar')).toContainText('Heute, 29. Dez., 15–16 Uhr');
   });
 
   test('all pages fit narrow screens', async ({ page }) => {
