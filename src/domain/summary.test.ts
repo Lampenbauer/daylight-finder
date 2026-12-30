@@ -92,6 +92,25 @@ describe('summary text', () => {
     expect(keys).not.toContain('summary.direct');
   });
 
+  it('names a window that is bright on average when one of its hours is just below the threshold', () => {
+    const slots = slotsOf([[30, 30, 30], [40, 57, 70, 30]]);
+    const s = summarise(slots, at(0, 7));
+    expect(s.answer).toMatchObject({ key: 'summary.nextBright', params: { start: time(1, 10), end: time(1, 12) } });
+    expect(s.focus).toBe(s.nextBright);
+    // Halfway through its first hour it is not bright yet.
+    expect(summarise(slots, at(1, 10.5)).answer.key).toBe('summary.nextBright');
+    // In the second hour it is.
+    expect(summarise(slots, at(1, 11.5)).answer).toMatchObject({ key: 'summary.brightNow', params: { end: time(1, 12) } });
+    // Exactly on the threshold is not bright.
+    expect(summarise(slotsOf([[40, 60, 60, 30]]), at(0, 7)).answer.key).toBe('summary.noBright');
+  });
+
+  it('does not skip a day that is bright on average for a brighter one later', () => {
+    const s = summarise(slotsOf([[30, 30, 30], [40, 57, 70, 30], [40, 58, 72, 30], [80, 90, 90, 80]]), at(0, 7));
+    expect(s.answer.params).toMatchObject({ start: time(1, 10), end: time(1, 12) });
+    expect(s.sentences.at(-1)).toMatchObject({ key: 'summary.bestOverall', params: { start: time(3, 10), end: time(3, 12) } });
+  });
+
   it('calls the light under clouds bright only if the headline does', () => {
     const under = (scores: number[]) => {
       const slots = slotsOf([scores]);

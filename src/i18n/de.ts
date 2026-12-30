@@ -119,7 +119,7 @@ export const de: Dictionary = {
   'summary.nextBright': '{day} wird es von\u00A0{start} bis\u00A0{end}\u00A0Uhr hell.',
   'summary.brightNow': 'Jetzt ist es hell, noch bis {end}\u00A0Uhr.',
   'summary.brightAllDay': 'Jetzt ist es hell, und das bleibt heute so.',
-  'summary.noBright': 'In den nächsten {days} Tagen wird es nicht richtig hell.',
+  'summary.noBright': 'Es wird wohl {days} Tage lang nicht richtig hell.',
   'summary.bestOverall': 'Insgesamt am besten ist es {day} von {start} bis {end} Uhr.',
 
   'days.title': 'Tage im Vergleich',

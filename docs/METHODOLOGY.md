@@ -326,11 +326,13 @@ be checked on the data select them, for example:
   window uses the lowest level of its hours.
 
 - **Headline**: if the current hour is bright, it says until when. Otherwise it names the next
-  bright spell within the chosen 4, 7 or 10 days, from its first to its last hour. If there is none,
-  it says so, and the text beside it names the best window of these days.
+  bright spell within the chosen 4, 7 or 10 days, from its first to its last hour.
   A bright spell is an unbroken run of hours of one day with a score above 60. It has to last at
-  least as long as the chosen window length. Window priority and minimum intensity only affect the
-  best window.
+  least as long as the chosen window length. A day without a bright spell counts too if its best
+  window has a **mean** score above 60, so that a single hour just below the limit does not make it a
+  dull day; the headline then names that window. If no day qualifies, the headline says that it will
+  probably not get properly bright, and the text beside it names the best window. Window priority and
+  minimum intensity only affect the choice of windows, not that of bright spells.
 - **"Best overall"**: names the best window if it differs from the bright spell, and only if its
   mean score is above 60 too.
 

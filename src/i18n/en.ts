@@ -116,7 +116,7 @@ export const en = {
   'summary.nextBright': 'It gets bright {day} from {start} to {end}.',
   'summary.brightNow': 'It is bright now, until {end}.',
   'summary.brightAllDay': 'It is bright now and stays that way today.',
-  'summary.noBright': 'It will not get properly bright in the next {days} days.',
+  'summary.noBright': 'It will probably not get properly bright in the next {days} days.',
   'summary.bestOverall': 'Best overall is {day} from {start} to {end}.',
 
   'days.title': 'Compare the days',

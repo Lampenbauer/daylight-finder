@@ -53,7 +53,7 @@ export interface ForecastSummary {
   bestTomorrow: DaylightWindow | null;
   brightestDay: DaySummary | null;
   bestUpcoming: DaylightWindow | null;
-  /** The whole bright spell, not just a window of the chosen length. */
+  /** The whole bright spell, or a window of the chosen length that is bright on average. */
   nextBright: DaylightWindow | null;
   /** The window the answer line and the sentences describe: the next bright spell, else the best window. */
   focus: DaylightWindow | null;
@@ -105,13 +105,20 @@ export function buildSummary(
         );
 
   const brightThreshold = cfg.categories[2]; // above "moderate"
-  const nextBright = nextBrightSpell(slots, now, brightThreshold, windows.minHours);
-
   // The ranking only holds the best few windows, so the best window of every day is added.
-  const bestUpcoming =
-    [...windows.ranked, ...windows.byDay.values()]
-      .filter((w) => w.end > now)
-      .sort((a, b) => b.utility - a.utility || a.start - b.start)[0] ?? null;
+  const upcoming = [...windows.ranked, ...windows.byDay.values()]
+    .filter((w) => w.end > now)
+    .sort((a, b) => b.utility - a.utility || a.start - b.start);
+  const bestUpcoming = upcoming[0] ?? null;
+
+  // The next day with a bright spell. A day without one counts too if a window is bright on average: a single
+  // hour just below the threshold must not turn it into a dull day.
+  const spell = nextBrightSpell(slots, now, brightThreshold, windows.minHours);
+  const onAverage = upcoming.filter((w) => w.meanScore > brightThreshold && (!spell || w.dateKey < spell.dateKey));
+  const firstDay = onAverage.map((w) => w.dateKey).sort()[0];
+  const nextBright = onAverage.find((w) => w.dateKey === firstDay) ?? spell;
+  // In a window that is only bright on average, the current hour is not bright.
+  const isBrightNow = nextBright !== null && nextBright === spell && nextBright.start <= now;
 
   // The sentences describe the window named in the answer line, so that the text never contradicts
   // the headline. If a different window ranks best, one closing sentence names it.
@@ -187,7 +194,7 @@ export function buildSummary(
   const answer: Message = nextBright
     ? {
         key:
-          nextBright.start > now
+          !isBrightNow
             ? 'summary.nextBright'
             : localDateKey(nextBright.end, timezone) === todayKey
               ? 'summary.brightNow'

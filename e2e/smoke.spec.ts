@@ -170,7 +170,7 @@ test.describe('forecast page', () => {
     await expect(answer).toContainText('Sunday');
     await choose(/^4/);
     await expect(days).toHaveCount(4);
-    await expect(answer).toHaveText('It will not get properly bright in the next 4 days.');
+    await expect(answer).toHaveText('It will probably not get properly bright in the next 4 days.');
     await expect(page.getByTestId('hero')).toContainText('The brightest spell is');
     await expect(page.getByTestId('hero')).not.toContainText('Sunday');
     await choose(/^7/);
