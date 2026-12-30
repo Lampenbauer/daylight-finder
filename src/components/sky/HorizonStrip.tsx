@@ -294,7 +294,7 @@ export function HorizonStrip({
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <ScoreDisc score={d.score} category={d.category} size="sm" />
+                    <ScoreDisc score={d.bestScore} category={d.bestCategory} size="sm" />
                     <span className="hidden text-[0.8125rem] leading-tight @[118px]:block">
                       {d.bestWindow && <span className="tnum block whitespace-nowrap">{i18n.hours(d.bestWindow.start, d.bestWindow.end, tz)}</span>}
                       {d.sunshineHours !== null && (
@@ -315,7 +315,7 @@ export function HorizonStrip({
                       )}
                     </span>
                   </span>
-                  <span className="sr-only">{d.category ? i18n.t(`cat.${d.category}` as MessageId) : i18n.t('days.noData')}</span>
+                  <span className="sr-only">{d.bestCategory ? i18n.t(`cat.${d.bestCategory}` as MessageId) : i18n.t('days.noData')}</span>
                 </button>
               </li>
             );

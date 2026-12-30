@@ -6,6 +6,7 @@ import { loadFixtures, FIXTURE_PLACE, FIXTURE_NOW } from '../../tests/fixtures';
 import { synthetic, unix } from '../../tests/synthetic';
 import { isThinHighCloud, predominantLayer, lowCloudClearingTime } from './clouds';
 import { buildHourSlots } from './aggregate';
+import { categoryFor } from './score';
 
 const base = {
   latitude: FIXTURE_PLACE.lat,
@@ -68,6 +69,20 @@ describe('analysis of recorded real data', () => {
     const sum = a.slots.filter((s) => s.dateKey === d.dateKey).reduce((x, s) => x + (s.consensus.ghi?.value ?? 0), 0);
     expect(d.irradiation).toBeCloseTo(sum, 6);
     expect(d.irradiation!).toBeLessThan(d.clearSkyIrradiation);
+  });
+
+  it('gives each day the score of the window whose hours stand beside it', () => {
+    const withWindow = a.days.filter((d) => d.bestWindow);
+    expect(withWindow.length).toBeGreaterThan(4);
+    for (const d of withWindow) {
+      expect(d.bestScore).toBe(Math.round(d.bestWindow!.meanScore));
+      expect(d.bestCategory).toBe(categoryFor(d.bestScore));
+    }
+    expect(withWindow.some((d) => d.bestScore !== d.score)).toBe(true);
+    // Nothing is left of today, so there is only the value of the whole day.
+    const over = a.days.filter((d) => !d.bestWindow);
+    expect(over.map((d) => d.dateKey)).toEqual(['2026-12-29']);
+    expect(over[0]!.bestScore).toBe(over[0]!.score);
   });
 
   it('does not offer windows that already ended', () => {

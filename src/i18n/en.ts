@@ -125,6 +125,7 @@ export const en = {
   'days.sunset': 'Sunset',
   'days.sortBy': 'Sort by {column}',
   'days.horizon': 'Days',
+  'days.score': 'Score, whole day',
   'days.sunshine': 'Sunshine',
   'days.sunshineShort': 'sun',
   'days.clouds': 'clouds',

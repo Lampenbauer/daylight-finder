@@ -160,6 +160,9 @@ Worked examples:
 
 **Daily score.** It uses the energy-weighted daily clear-sky index, ΣGHI / ΣGHI<sub>clear</sub>,
 over all daylight slots. Dim twilight hours therefore weigh little.
+It is shown in the table "Compare the days". The circle under each day arch shows the mean score of
+the best window of that day instead, because its hours stand beside it. Without a window it shows the
+daily score.
 
 ## 7. Separate indicators
 

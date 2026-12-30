@@ -131,6 +131,8 @@ export function summariseDay(
           cfg,
         );
 
+  const bestScore = bestWindow ? Math.round(bestWindow.meanScore) : score;
+
   return {
     dateKey,
     start,
@@ -149,6 +151,8 @@ export function summariseDay(
     sunshineHours,
     cloudCover,
     bestWindow,
+    bestScore,
+    bestCategory: categoryFor(bestScore, cfg),
     predominantLayer: predominantLayer(lit),
     tempMin: temps.length ? Math.min(...temps) : null,
     tempMax: temps.length ? Math.max(...temps) : null,

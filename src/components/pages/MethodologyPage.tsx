@@ -157,7 +157,8 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
       <CurveTable />
       <p>
         Daily scores use the energy-weighted daily CSI (ΣGHI / ΣGHI<sub>clear</sub>), so dim twilight hours carry little
-        weight. Categories (heuristic, adjustable): 0–{bounds[0]} very gloomy, {bounds[0]! + 1}–{bounds[1]} overcast and
+        weight. They are shown in the table “Compare the days”. The circle under each day arch shows the score of the best
+        window of that day instead. Categories (heuristic, adjustable): 0–{bounds[0]} very gloomy, {bounds[0]! + 1}–{bounds[1]} overcast and
         dark, {bounds[1]! + 1}–{bounds[2]} moderate daylight, {bounds[2]! + 1}–{bounds[3]} bright daylight,{' '}
         {bounds[3]! + 1}–100 excellent daylight.
       </p>
@@ -430,9 +431,10 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
       <CurveTable />
       <p>
         Tageswerte nutzen den energiegewichteten Tages-CSI (ΣGHI / ΣGHI<sub>klar</sub>), sodass dämmrige Stunden kaum
-        zählen. Kategorien (Heuristik, einstellbar): 0–{bounds[0]} sehr trüb, {bounds[0]! + 1}–{bounds[1]} bedeckt und
-        dunkel, {bounds[1]! + 1}–{bounds[2]} mäßiges Tageslicht, {bounds[2]! + 1}–{bounds[3]} helles Tageslicht,{' '}
-        {bounds[3]! + 1}–100 ausgezeichnetes Tageslicht.
+        zählen. Sie stehen in der Tabelle „Tage im Vergleich“. Der Kreis unter jedem Tagesbogen zeigt dagegen die
+        Punktzahl des besten Fensters an diesem Tag. Kategorien (Heuristik, einstellbar): 0–{bounds[0]} sehr trüb,{' '}
+        {bounds[0]! + 1}–{bounds[1]} bedeckt und dunkel, {bounds[1]! + 1}–{bounds[2]} mäßiges
+        Tageslicht, {bounds[2]! + 1}–{bounds[3]} helles Tageslicht, {bounds[3]! + 1}–100 ausgezeichnetes Tageslicht.
       </p>
 
       <h2>Getrennte Kennzahlen</h2>

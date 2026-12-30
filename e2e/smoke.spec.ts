@@ -281,7 +281,7 @@ test.describe('forecast page', () => {
     await page.goto('./');
     const table = page.getByTestId('days-table');
     await expect(table.getByRole('row').nth(1)).toContainText('Today');
-    await table.getByRole('button', { name: 'Score' }).click();
+    await table.getByRole('button', { name: 'Score, whole day' }).click();
     await expect(table.getByRole('row').nth(1)).toContainText('Sunday');
     await expect(page).toHaveURL(/sort=score/);
     await table.getByRole('row').nth(2).click();

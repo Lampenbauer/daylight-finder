@@ -128,6 +128,7 @@ export const de: Dictionary = {
   'days.sunset': 'Untergang',
   'days.sortBy': 'Nach {column} sortieren',
   'days.horizon': 'Tage',
+  'days.score': 'Score, ganzer Tag',
   'days.sunshine': 'Sonnenschein',
   'days.sunshineShort': 'Sonne',
   'days.clouds': 'Wolken',

@@ -158,6 +158,9 @@ export interface DaySummary {
   /** Mean total cloud cover (%) while it is light, weighted by the clear-sky radiation. */
   cloudCover: number | null;
   bestWindow: DaylightWindow | null;
+  /** Mean score of the best window, shown beside its hours; the score of the day if there is no window. */
+  bestScore: number | null;
+  bestCategory: ScoreCategory | null;
   predominantLayer: CloudLayer | null;
   tempMin: number | null;
   tempMax: number | null;

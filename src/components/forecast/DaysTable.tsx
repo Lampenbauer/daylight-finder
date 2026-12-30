@@ -40,7 +40,7 @@ export function DaysTable({ dateKey }: { dateKey: string }) {
 
   const cols: Array<{ label: string; sort?: DaySort; left?: boolean; cell: (d: DaySummary) => ReactNode }> = [
     {
-      label: 'Score',
+      label: i18n.t('days.score'),
       sort: 'score',
       left: true,
       cell: (d) => (
