@@ -29,31 +29,38 @@ describe('analysis of recorded real data', () => {
     }
   });
 
-  it('always shows the day named in the headline, even beyond the chosen horizon', () => {
-    const short = analyse({ ...base, horizonDays: 4, forecasts: loadFixtures(true), now: FIXTURE_NOW })!;
-    expect(short.summary.focus?.dateKey).toBe('2027-01-03');
-    expect(short.days.map((d) => d.dateKey)).toEqual(a.days.slice(0, 6).map((d) => d.dateKey));
+  it('shows and names only the chosen days', () => {
+    const over = (horizonDays: number) => analyse({ ...base, horizonDays, forecasts: loadFixtures(true), now: FIXTURE_NOW })!;
+    // It gets bright on the sixth day.
+    const week = over(7);
+    expect(week.summary.focus?.dateKey).toBe('2027-01-03');
+    const short = over(4);
+    expect(short.days.map((d) => d.dateKey)).toEqual(week.days.slice(0, 4).map((d) => d.dateKey));
+    expect(short.summary.nextBright).toBeNull();
+    expect(short.summary.answer).toEqual({ key: 'summary.noBright', params: { days: { kind: 'num', v: 4 } } });
+    const last = short.days.at(-1)!.dateKey;
+    expect(short.slots.at(-1)!.dateKey).toBe(last);
+    for (const w of [short.summary.bestUpcoming!, ...short.rankedWindows, ...short.windowsByDay.values()]) {
+      expect(w.dateKey <= last).toBe(true);
+    }
   });
 
-  it('looks no further than the longest horizon for a bright day', () => {
+  it('finds a bright day up to the last chosen day', () => {
     expect(Math.max(...HORIZONS)).toBe(MAX_DAYS);
     const start = unix('2026-12-03T23:00:00Z');
     // Dull until one bright day, counted from today = 0.
-    const brightOn = (day: number) =>
-      analyse({
-        ...base,
-        now: start,
-        forecasts: ['icon_global', 'ifs', 'gfs'].map((id) =>
-          synthetic(id, start, 14 * 24, (t, cs) => ({ ghi: (Math.floor((t - 1 - start) / 86400) === day ? 1 : 0.1) * cs })),
-        ),
-      })!;
-    const last = brightOn(9);
-    expect(last.summary.nextBright?.dateKey).toBe('2026-12-13');
-    expect(last.days).toHaveLength(10);
-    const later = brightOn(10);
-    expect(later.summary.nextBright).toBeNull();
-    expect(later.days).toHaveLength(7);
-    expect(later.slots.at(-1)!.dateKey).toBe('2026-12-13');
+    const forecasts = (day: number) =>
+      ['icon_global', 'ifs', 'gfs'].map((id) =>
+        synthetic(id, start, 14 * 24, (t, cs) => ({ ghi: (Math.floor((t - 1 - start) / 86400) === day ? 1 : 0.1) * cs })),
+      );
+    for (const horizonDays of HORIZONS) {
+      const over = (day: number) => analyse({ ...base, horizonDays, now: start, forecasts: forecasts(day) })!;
+      const last = over(horizonDays - 1);
+      expect(last.summary.nextBright?.dateKey).toBe(last.days.at(-1)!.dateKey);
+      const later = over(horizonDays);
+      expect(later.summary.nextBright).toBeNull();
+      expect(later.days).toHaveLength(horizonDays);
+    }
   });
 
   it('computes daily irradiation consistent with the hourly data (Wh/m² = Σ hourly mean W/m² × 1 h)', () => {

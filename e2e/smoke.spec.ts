@@ -161,12 +161,21 @@ test.describe('forecast page', () => {
     });
   }
 
-  test('the day named in the headline is shown even with a shorter horizon', async ({ page }) => {
+  test('only the chosen days are shown and named in the headline', async ({ page }) => {
     await useFixtures(page);
     await page.goto('./');
-    await page.getByRole('group', { name: 'Days', exact: true }).getByRole('button', { name: /^4/ }).click();
-    await expect(page.getByTestId('day-strip').getByRole('listitem')).toHaveCount(6);
-    await expect(page.getByTestId('day-strip').getByRole('button').last()).toContainText('Sun');
+    const days = page.getByTestId('day-strip').getByRole('listitem');
+    const answer = page.getByTestId('hero-answer');
+    const choose = (n: RegExp) => page.getByRole('group', { name: 'Days', exact: true }).getByRole('button', { name: n }).click();
+    await expect(answer).toContainText('Sunday');
+    await choose(/^4/);
+    await expect(days).toHaveCount(4);
+    await expect(answer).toHaveText('It will not get properly bright in the next 4 days.');
+    await expect(page.getByTestId('hero')).toContainText('The brightest spell is');
+    await expect(page.getByTestId('hero')).not.toContainText('Sunday');
+    await choose(/^7/);
+    await expect(days).toHaveCount(7);
+    await expect(answer).toContainText('Sunday');
   });
 
   test('the sun can be moved with the pointer and the keyboard, and the sky follows', async ({ page }) => {

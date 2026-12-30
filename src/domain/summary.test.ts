@@ -36,11 +36,9 @@ function slotsOf(days: number[][], lowCloud?: (day: number, hour: number) => num
   );
 }
 
-function summarise(slots: HourSlot[], now: number, { horizon = 5, hours = 2 } = {}) {
+function summarise(slots: HourSlot[], now: number, hours = 2) {
   const opts: WindowOptions = { durationHours: hours, priority: 'daylight', minGhi: 0 };
-  const days = [...new Set(slots.map((s) => s.dateKey))]
-    .slice(0, horizon)
-    .map((dateKey) => ({ dateKey, score: 50 }) as DaySummary);
+  const days = [...new Set(slots.map((s) => s.dateKey))].map((dateKey) => ({ dateKey, score: 50 }) as DaySummary);
   const windows = { byDay: bestWindowPerDay(slots, opts, now), ranked: bestWindows(slots, opts, 12, now), minHours: hours };
   const s = buildSummary(slots, days, windows, now, TZ);
   return { ...s, keys: s.sentences.map((m) => m.key) };
@@ -76,13 +74,6 @@ describe('summary text', () => {
     const s = summarise(slotsOf([[50, 55, 90, 85, 50]]), at(0, 10.5));
     expect(s.answer.key).toBe('summary.nextBright');
     expect(s.answer.params).toMatchObject({ start: time(0, 11), end: time(0, 13) });
-  });
-
-  it('does not call a dull window the best when the bright spell lies beyond the horizon', () => {
-    const s = summarise(slotsOf([[30, 30, 30], [35, 35, 35], [30, 30, 30], [30, 85, 90, 90, 30]]), at(0, 7), { horizon: 2 });
-    expect(s.answer.params).toMatchObject({ start: time(3, 10), end: time(3, 13) });
-    expect(s.bestUpcoming?.dateKey).toBe('2026-12-30');
-    expect(s.sentences.at(-1)).toMatchObject({ key: 'summary.bestOverall', params: { start: time(3, 11), end: time(3, 13) } });
   });
 
   it('mentions clearing low cloud only while it is still ahead', () => {

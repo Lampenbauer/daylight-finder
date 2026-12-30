@@ -106,14 +106,11 @@ export function buildSummary(
   const brightThreshold = cfg.categories[2]; // above "moderate"
   const nextBright = nextBrightSpell(slots, now, brightThreshold, windows.minHours);
 
-  // The best window should be among the shown days. They always include the day of the headline,
-  // even if it lies beyond the chosen horizon. The ranking only holds the best few windows, so the
-  // best window of every day is added.
-  const lastDay = [days.at(-1)?.dateKey, nextBright?.dateKey].filter((k) => k !== undefined).sort().at(-1);
-  const future = [...windows.ranked, ...windows.byDay.values()]
-    .filter((w) => w.end > now)
-    .sort((a, b) => b.utility - a.utility || a.start - b.start);
-  const bestUpcoming = future.find((w) => lastDay === undefined || w.dateKey <= lastDay) ?? future[0] ?? null;
+  // The ranking only holds the best few windows, so the best window of every day is added.
+  const bestUpcoming =
+    [...windows.ranked, ...windows.byDay.values()]
+      .filter((w) => w.end > now)
+      .sort((a, b) => b.utility - a.utility || a.start - b.start)[0] ?? null;
 
   // The sentences describe the window named in the answer line, so that the text never contradicts
   // the headline. If a different window ranks best, one closing sentence names it.

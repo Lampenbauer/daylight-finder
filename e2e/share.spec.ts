@@ -44,8 +44,7 @@ test('another person sees the shared view and keeps their own settings', async (
 
   // Back to their own settings; the shared place, day and hour stay.
   await p2.getByTestId('shared-notice').getByRole('button').click();
-  // Four days, and on to the one named in the headline.
-  await expect(p2.getByTestId('day-strip').getByRole('listitem')).toHaveCount(6);
+  await expect(p2.getByTestId('day-strip').getByRole('listitem')).toHaveCount(4);
   await expect(p2.locator('html')).toHaveClass(/dark/);
   await expect(p2.getByTestId('shared-notice')).toBeHidden();
   expect(errors).toEqual([]);

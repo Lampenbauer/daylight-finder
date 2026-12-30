@@ -28,7 +28,7 @@ export interface Analysis {
   summary: ForecastSummary;
 }
 
-/** Longest horizon that can be chosen. Later days are neither requested nor searched for a bright spell. */
+/** Longest horizon that can be chosen, and the number of days requested from every source. */
 export const MAX_DAYS = 10;
 
 /** Elevation for the clear-sky model: median of the grid-cell elevations reported by the sources. */
@@ -43,7 +43,8 @@ export function analyse(input: AnalysisInput): Analysis | null {
   const scoring = input.scoring ?? DEFAULT_SCORING;
   const timezone = forecasts[0]!.timezone;
   const elevation = representativeElevation(forecasts);
-  const endKey = addDays(localDateKey(input.now, timezone), MAX_DAYS);
+  // Later days are left out from the start, so that neither the windows nor the headline can name one of them.
+  const endKey = addDays(localDateKey(input.now, timezone), input.horizonDays);
   const slots = buildHourSlots(
     forecasts,
     { latitude: input.latitude, longitude: input.longitude, elevation, timezone, now: input.now, scoring },
@@ -52,24 +53,19 @@ export function analyse(input: AnalysisInput): Analysis | null {
   const wOpts = { ...input.windows, scoring };
   const windowsByDay = bestWindowPerDay(slots, wOpts, input.now);
   const rankedWindows = bestWindows(slots, wOpts, 12, input.now);
-  const allDays = summariseDays(
+  const days = summariseDays(
     slots,
     { latitude: input.latitude, longitude: input.longitude, timezone, now: input.now, scoring, aggregation: input.aggregation },
     windowsByDay,
-    MAX_DAYS,
+    input.horizonDays,
   );
-  const inHorizon = allDays.slice(0, input.horizonDays);
   const summary = buildSummary(
     slots,
-    inHorizon,
+    days,
     { byDay: windowsByDay, ranked: rankedWindows, minHours: wOpts.durationHours },
     input.now,
     timezone,
     scoring,
   );
-  // The headline looks for the next bright spell beyond the chosen horizon as well, up to MAX_DAYS. Its day is
-  // always among the shown days, so that the headline can be checked and selected.
-  const focusDay = allDays.findIndex((d) => d.dateKey === summary.focus?.dateKey);
-  const days = allDays.slice(0, Math.max(input.horizonDays, focusDay + 1));
   return { timezone, elevation, slots, days, windowsByDay, rankedWindows, summary };
 }
