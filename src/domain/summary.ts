@@ -25,6 +25,7 @@ export type MessageKey =
   | 'summary.direct'
   | 'summary.sunAndClouds'
   | 'summary.brightDiffuse'
+  | 'summary.someDiffuse'
   | 'summary.lowPersists'
   | 'summary.dim'
   | 'summary.mixed'
@@ -139,7 +140,8 @@ export function buildSummary(
     } else if (focus.lightType === 'sunAndClouds') {
       sentences.push({ key: 'summary.sunAndClouds' });
     } else if (focus.lightType === 'brightDiffuse') {
-      sentences.push({ key: 'summary.brightDiffuse' });
+      // Must not call the light bright when the headline says that it does not get bright.
+      sentences.push({ key: nextBright ? 'summary.brightDiffuse' : 'summary.someDiffuse' });
     } else if (focus.meanScore <= cfg.categories[1]) {
       sentences.push({ key: 'summary.dim' });
     } else {

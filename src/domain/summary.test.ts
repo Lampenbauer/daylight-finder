@@ -92,6 +92,21 @@ describe('summary text', () => {
     expect(keys).not.toContain('summary.direct');
   });
 
+  it('calls the light under clouds bright only if the headline does', () => {
+    const under = (scores: number[]) => {
+      const slots = slotsOf([scores]);
+      for (const s of slots) s.lightType = 'brightDiffuse';
+      return summarise(slots, at(0, 7));
+    };
+    const bright = under([50, 70, 70, 50]);
+    expect(bright.answer.key).toBe('summary.nextBright');
+    expect(bright.keys).toContain('summary.brightDiffuse');
+    const dull = under([50, 55, 55, 50]);
+    expect(dull.answer.key).toBe('summary.noBright');
+    expect(dull.keys).toContain('summary.someDiffuse');
+    expect(dull.keys).not.toContain('summary.brightDiffuse');
+  });
+
   it('falls back to the best window when no spell is bright', () => {
     const s = summarise(slotsOf([[30, 35, 35, 30]]), at(0, 7));
     expect(s.nextBright).toBeNull();

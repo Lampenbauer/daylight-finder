@@ -105,6 +105,7 @@ export const de: Dictionary = {
   'summary.direct': 'In dieser Zeit scheint wahrscheinlich die Sonne.',
   'summary.sunAndClouds': 'Die Sonne kommt wahrscheinlich durch, immer wieder ziehen aber Wolken davor.',
   'summary.brightDiffuse': 'Es bleibt bewölkt, das Licht ist trotzdem hell.',
+  'summary.someDiffuse': 'Es bleibt bewölkt, etwas Licht kommt trotzdem durch.',
   'summary.lowPersists': 'Tiefe Wolken oder Nebel halten sich wahrscheinlich, es bleibt auch dann eher trüb.',
   'summary.dim': 'Selbst die beste Phase bleibt recht dunkel.',
   'summary.mixed': 'Wolken und hellere Abschnitte wechseln sich ab.',

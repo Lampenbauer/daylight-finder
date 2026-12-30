@@ -317,6 +317,8 @@ be checked on the data select them, for example:
 - **"Low cloud / fog persists"**: only when consensus low cover ≥ 80 % and CSI < 0.4.
 - **"Clouds keep passing in front of the sun"**: when "sun and clouds" is the most frequent kind
   of light. Hours with "direct sunshine" and "sun and clouds" count together against the others.
+- **"The light is bright" under clouds**: only when the headline names a bright spell. Otherwise the
+  text says that some light still comes through.
 - **"Clears by HH:MM"**: only when low cover starts at 70 % or more and later falls below 50 % for
   the rest of the day. It is left out once that time has passed.
 - **Agreement wording**: taken from the confidence levels of section 9. A bright spell uses the

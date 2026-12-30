@@ -102,6 +102,7 @@ export const en = {
   'summary.direct': 'The sun will probably be out.',
   'summary.sunAndClouds': 'The sun will probably come through, but clouds will keep passing in front of it.',
   'summary.brightDiffuse': 'It stays cloudy, but the light is bright.',
+  'summary.someDiffuse': 'It stays cloudy, but some light still comes through.',
   'summary.lowPersists': 'Low cloud or fog will probably persist, so it stays rather gloomy even then.',
   'summary.dim': 'Even the best period remains fairly dim.',
   'summary.mixed': 'Clouds and brighter spells alternate.',
