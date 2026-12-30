@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Satellite } from 'lucide-react';
 import { useId } from 'react';
 import { useApp } from '../../app/context';
 import { FAMILIES, FAMILY_ORDER, type FamilyId, type VarKey } from '../../config/models';
@@ -177,6 +177,12 @@ export function DetailsPanel({ slot }: { slot: HourSlot | null }) {
         {i18n.t(`light.${slot.lightType}` as MessageId)}
       </p>
       <LightBalance slot={slot} />
+      {slot.nowcastShift !== undefined && (
+        <p className="mt-2.5 flex items-center gap-2 text-[0.8125rem] text-ink-2">
+          <Satellite size={15} className="shrink-0" aria-hidden="true" />
+          {i18n.t('time.nowcast')}
+        </p>
+      )}
 
       <div className="mt-5 text-[0.8125rem]">
         {/* Long tables start folded, so that they do not push the charts down. */}

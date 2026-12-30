@@ -87,6 +87,11 @@ export async function useFixtures(page: Page, weather: Weather = {}): Promise<vo
     return route.fulfill(json(prepare(readFileSync(join(FIXTURES, `${file}.json`), 'utf8'), weather)));
   });
 
+  // Without satellite data, which is the case at most places; see `useSatellite`.
+  await page.route(/satellite-api\.open-meteo\.com/, (route) =>
+    route.fulfill(json({ error: true, reason: 'No data is available for this location' }, 400)),
+  );
+
   // Synthetic model metadata (not recorded): a 06 UTC run, available two hours later.
   const init = Date.parse('2026-12-29T06:00:00Z') / 1000;
   await page.route(/open-meteo\.com\/data\/[^/]+\/static\/meta\.json/, (route) =>
@@ -103,6 +108,16 @@ export async function useFixtures(page: Page, weather: Weather = {}): Promise<vo
   await page.route(/(geocoding-api\.open-meteo\.com|photon\.komoot\.io|openfreemap\.org)/, (route) => route.abort());
   // Without the cloud and rain fields the map falls back to its even veil.
   await page.route(/openmeteo\.s3\.amazonaws\.com/, (route) => route.abort());
+}
+
+/** Serves measured radiation (W/m²) for the hours up to `lastEnd` (UTC), or a failure. Call it after `useFixtures`. */
+export async function useSatellite(page: Page, lastEnd: string, ghi: number[] | 'fails'): Promise<void> {
+  const end = Date.parse(lastEnd) / 1000;
+  await page.route(/satellite-api\.open-meteo\.com/, (route) =>
+    ghi === 'fails'
+      ? route.fulfill(json({ error: true, reason: 'Internal error' }, 500))
+      : route.fulfill(json({ hourly: { time: ghi.map((_, i) => end - 3600 * (ghi.length - 1 - i)), shortwave_radiation: ghi } })),
+  );
 }
 
 /** Serves the map overlay with bright weather and the given cloud cover (%) at every point. Call it after `useFixtures`. */

@@ -74,7 +74,8 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
       <p>
         All forecasts come from the free <a href="https://open-meteo.com/">Open-Meteo</a> APIs (forecast API and
         ensemble API), requested directly from your browser, one request per model. Model initialisation times are read
-        from Open-Meteo’s model metadata. Locations are found with the Open-Meteo geocoder (place names) and{' '}
+        from Open-Meteo’s model metadata. In Europe, Africa and the Middle East, the radiation that the DWD derives from
+        satellite images is added every 15 minutes while the sun is up. Locations are found with the Open-Meteo geocoder (place names) and{' '}
         <a href="https://photon.komoot.io/">Photon</a> (postcodes, addresses, map clicks).
       </p>
 
@@ -133,6 +134,13 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
         The consensus across families is the <strong>median</strong> when at least three families have data and the
         mean otherwise (configurable: mean, median, a single model or a selected set). Minimum, maximum, interquartile
         range (from four families) and the number of contributing families are kept for every value.
+      </p>
+      <p>
+        <strong>Satellite data</strong> correct the current and the next hour, which then carry a satellite symbol. If the
+        last hour was darker or brighter than forecast, {DEFAULT_SCORING.nowcastWeights[0]! * 100} % of the difference is
+        carried over after one hour and {DEFAULT_SCORING.nowcastWeights[1]! * 100} % after two. Over the past year this
+        would have reduced the error of the current hour by about a quarter. The values of the models, later hours and the map stay as
+        they are. Without satellite data the plain forecast is shown.
       </p>
 
       <h2>Daylight Score (0–100)</h2>
@@ -321,7 +329,7 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
       <h2>Attribution</h2>
       <p>
         Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), based on models of DWD, ECMWF,
-        NOAA, Météo-France, Google DeepMind, UK Met Office, KNMI and DMI. Clouds and rain of
+        NOAA, Météo-France, Google DeepMind, UK Met Office, KNMI and DMI, and on satellite data of the DWD. Clouds and rain of
         the map: ICON-D2 by <a href="https://www.dwd.de/">Deutscher Wetterdienst</a> and IFS by{' '}
         <a href="https://www.ecmwf.int/">ECMWF</a> (both CC BY 4.0). Map data ©{' '}
         <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{' '}
@@ -347,7 +355,8 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
       <p>
         Alle Prognosen stammen aus den kostenlosen <a href="https://open-meteo.com/">Open-Meteo</a>-APIs
         (Forecast- und Ensemble-API) und werden direkt aus dem Browser abgefragt, eine Anfrage je Modell. Die
-        Initialisierungszeiten stammen aus den Modell-Metadaten von Open-Meteo. Orte werden über den Open-Meteo-Geocoder
+        Initialisierungszeiten stammen aus den Modell-Metadaten von Open-Meteo. In Europa, Afrika und dem Nahen Osten kommt
+        bei Tageslicht alle 15 Minuten die Strahlung hinzu, die der DWD aus Satellitenbildern ableitet. Orte werden über den Open-Meteo-Geocoder
         (Ortsnamen) und <a href="https://photon.komoot.io/">Photon</a> (Postleitzahlen, Adressen, Kartenklicks) gefunden.
       </p>
 
@@ -407,6 +416,14 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
         Der Konsens über die Familien ist der <strong>Median</strong>, wenn mindestens drei Familien Daten liefern,
         sonst der Mittelwert (einstellbar: Mittelwert, Median, Einzelmodell oder Auswahl). Minimum, Maximum,
         Interquartilsabstand (ab vier Familien) und die Anzahl beteiligter Familien werden zu jedem Wert geführt.
+      </p>
+      <p>
+        <strong>Satellitendaten</strong> korrigieren die laufende und die nächste Stunde, die dann ein Satellitensymbol
+        tragen. War die letzte Stunde dunkler oder heller als vorhergesagt, werden nach einer Stunde{' '}
+        {DEFAULT_SCORING.nowcastWeights[0]! * 100} % des Unterschieds übernommen und nach zwei Stunden{' '}
+        {DEFAULT_SCORING.nowcastWeights[1]! * 100} %. Im vergangenen Jahr hätte das den Fehler für die laufende Stunde um
+        etwa ein Viertel verringert. Die Werte der Modelle, spätere Stunden und die Karte bleiben unverändert. Ohne
+        Satellitendaten steht dort die reine Vorhersage.
       </p>
 
       <h2>Daylight Score (0–100)</h2>
@@ -593,7 +610,8 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
       <h2>Quellen und Lizenzen</h2>
       <p>
         Wetterdaten von <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0) auf Basis von Modellen von DWD,
-        ECMWF, NOAA, Météo-France, Google DeepMind, UK Met Office, KNMI und DMI. Wolken und Regen der Karte:
+        ECMWF, NOAA, Météo-France, Google DeepMind, UK Met Office, KNMI und DMI sowie von Satellitendaten des DWD. Wolken
+        und Regen der Karte:
         ICON-D2 vom <a href="https://www.dwd.de/">Deutschen Wetterdienst</a> und IFS vom{' '}
         <a href="https://www.ecmwf.int/">EZMW</a> (beide CC BY 4.0). Kartendaten ©{' '}
         <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, Kacheln von{' '}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BRIGHT_DAY, collectErrors, horizontalOverflow, linkTo, useFixtures } from './routes';
+import { BRIGHT_DAY, collectErrors, horizontalOverflow, linkTo, useFixtures, useSatellite } from './routes';
 
 /** Waits until the strip of days has stopped scrolling to the selected day. */
 async function stripAtRest(page: Page): Promise<number> {
@@ -274,6 +274,45 @@ test.describe('forecast page', () => {
     await expect(bar).toContainText('Tomorrow', { timeout: 10_000 });
     await bar.getByRole('button', { name: 'Previous hour' }).click();
     await expect(bar.getByRole('button', { name: 'Play the hours' })).toBeVisible();
+  });
+
+  test('satellite data correct the current and the next hour', async ({ page }) => {
+    const score = async () => Number(await page.getByTestId('time-bar').getByText(/^\d+$/).first().textContent());
+    await useFixtures(page);
+    await page.clock.setFixedTime(new Date('2026-12-29T11:20:00Z'));
+    await page.goto('./');
+    await expect(page.getByTestId('time-bar')).toContainText('12:00–13:00');
+    await expect(page.getByTestId('details')).toBeVisible();
+    await expect(page.getByTestId('nowcast')).toHaveCount(0);
+    const forecast = await score();
+
+    // The last hour was almost cloudless, unlike the forecast.
+    await useSatellite(page, '2026-12-29T11:00:00Z', [40, 110, 165]);
+    await page.reload();
+    await expect(page.getByTestId('nowcast')).toBeVisible();
+    await expect(page.getByTestId('details')).toContainText('Adjusted with satellite data');
+    expect(await score()).toBeGreaterThan(forecast + 20);
+    await page.getByRole('button', { name: 'Next hour' }).click();
+    await expect(page.getByTestId('nowcast')).toBeVisible();
+    await page.getByRole('button', { name: 'Next hour' }).click();
+    await expect(page.getByTestId('time-bar')).toContainText('14:00–15:00');
+    await expect(page.getByTestId('nowcast')).toHaveCount(0);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('without satellite data the forecast is shown as it is', async ({ page }) => {
+    const errors = collectErrors(page);
+    await useFixtures(page);
+    await useSatellite(page, '', 'fails');
+    await page.clock.setFixedTime(new Date('2026-12-29T11:20:00Z'));
+    const asked = page.waitForResponse(/satellite-api/);
+    await page.goto('./');
+    await asked;
+    await expect(page.getByTestId('hero')).toContainText(/chance of bright light/);
+    await expect(page.getByTestId('time-bar')).toContainText('12:00–13:00');
+    await expect(page.getByTestId('nowcast')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 
   test('the day table sorts by column and selects a day', async ({ page }) => {

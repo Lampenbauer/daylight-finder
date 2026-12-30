@@ -105,6 +105,8 @@ export interface HourSlot {
   fog: boolean;
   /** Lead time from now (hours). */
   leadHours: number;
+  /** Set if the consensus was corrected with satellite data: by how many points this changed the score. */
+  nowcastShift?: number;
 }
 
 export interface DaylightWindow {

@@ -24,6 +24,10 @@ cloudless sky would deliver, instead of looking at cloud cover alone.
 - **Forecasts.** The Open-Meteo forecast API (`api.open-meteo.com/v1/forecast`) and ensemble API
   (`ensemble-api.open-meteo.com/v1/ensemble`). The browser makes one request per model with
   `timeformat=unixtime`, `timezone=auto` and 10 forecast days.
+- **Satellite data.** The radiation of the last hours that the DWD derives from satellite images, from
+  Open-Meteo's satellite API (`satellite-api.open-meteo.com/v1/archive`, model
+  `dwd_sis_europe_africa_v4`). It is requested every 15 minutes while the sun is up, in Europe, Africa
+  and the Middle East only, and corrects the current hours, see section 8.
 - **Initialisation times.** Open-Meteo model metadata (`/data/{model}/static/meta.json`).
 - **Cloud and rain fields of the map.** Cloud cover and precipitation of ICON-D2 and IFS from
   Open-Meteo's public bucket (`openmeteo.s3.amazonaws.com/data_spatial/`, folders
@@ -225,6 +229,39 @@ The displayed value depends on the aggregation setting:
 
 The clear-sky index and the score are computed from the consensus GHI. Family CSIs are kept for
 the agreement measure.
+
+### Correction with satellite data
+
+The satellite shows how much light really arrived in the last hour. If it was darker than forecast,
+it mostly still is. Part of the deviation of the clear-sky index is therefore added to the consensus:
+
+```
+CSI = CSI_forecast + w × (CSI_measured − CSI_forecast of the measured hour)
+```
+
+| Age of the measurement | w | Mean error of the score | November to February |
+|---|---|---|---|
+| 1 hour | 0.7 | −23 % | −31 % |
+| 2 hours | 0.45 | −8 % | −15 % |
+| older | 0 | not used | not used |
+
+The errors come from the data of section 9, with the newest forecast of every hour. The same satellite
+served as the reference, so its own errors are not included.
+
+- **What changes.** Only the current and the next hour, which are marked with a satellite symbol. A new
+  measurement arrives some time after the full hour. Until then, the last one is two hours old and
+  corrects the current hour only.
+- **What stays.** The values of the models, the agreement, all later hours and the map. If a single
+  model is chosen, nothing is corrected.
+- **Sunshine.** If it is darker than forecast, direct radiation and sunshine duration fall in
+  proportion. If it is brighter, the extra light counts as diffuse, because the measurement does not
+  say whether the sun is out.
+- **Chance of bright light.** The score of the window moves by as much as the correction.
+- **Limits.** The corrected index lies between 0 and 1.1, or the forecast if that is higher. A measured
+  index below 0.03 counts as missing: at the edge of its view the service returns zeros. For the same
+  reason it is not used where the satellite sees the ground at more than 65° from the vertical, which
+  leaves out northern Scandinavia and Iceland, for example.
+- **Failures.** Without satellite data the plain forecast is shown.
 
 ## 9. Model agreement ("confidence")
 
@@ -473,6 +510,8 @@ From zoom level 14 on, the map shows the shadows of buildings for the selected h
 - WeatherNext 2 has no radiation.
 - Model agreement is not a probability. The chance of bright light is one, but it was calibrated in
   Europe only.
+- Satellite data correct only the current and the next hour, and only in Europe, Africa and the Middle
+  East.
 - Data are hourly, so there is no sub-hourly timing.
 - Open-Meteo's free tier is for non-commercial use and has daily request limits.
 

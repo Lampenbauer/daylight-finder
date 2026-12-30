@@ -145,7 +145,7 @@ export function makeDirectionStat(entries: Array<{ family: FamilyId; value: numb
   };
 }
 
-function classifyLight(
+export function classifyLight(
   sun: SunInfo,
   csi: number | null,
   consensus: HourSlot['consensus'],

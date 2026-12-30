@@ -51,6 +51,7 @@ export const en = {
   'time.prev': 'Previous hour',
   'time.next': 'Next hour',
   'time.now': 'Now',
+  'time.nowcast': 'Adjusted with satellite data',
   'time.bar': 'Selected hour',
 
   'fresh.retrieved': 'Retrieved {time}',

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Satellite } from 'lucide-react';
 import { useApp } from '../../app/context';
 import { useI18n, type MessageId } from '../../i18n';
 import { useMediaQuery } from '../../hooks/useEnvironment';
@@ -67,6 +67,11 @@ export function TimeBar({ view, stepper }: { view: DayView; stepper: ReturnType<
           <span className="inline-block whitespace-nowrap">{i18n.hours(s.start, s.end, a.timezone)}</span>
         </p>
         <ScoreDisc score={s.score} category={s.category} className="shrink-0" />
+        {s.nowcastShift !== undefined && (
+          <span className="shrink-0 text-ink-2" role="img" aria-label={i18n.t('time.nowcast')} title={i18n.t('time.nowcast')} data-testid="nowcast">
+            <Satellite size={17} aria-hidden="true" />
+          </span>
+        )}
         <span className="hidden min-w-0 truncate font-medium md:inline">{s.category && i18n.t(`cat.${s.category}` as MessageId)}</span>
         <span className="hidden shrink-0 items-center gap-2 text-ink-2 lg:inline-flex">
           <LightIcon type={s.lightType} size={17} />

@@ -5,7 +5,9 @@ import { SOURCES, sourcesForLocation, type SourceDef } from '../config/models';
 import { ApiError, rateLimitStore } from '../api/http';
 import { fetchModelRunInfo } from '../api/metadata';
 import { fetchSourceForecast } from '../api/openMeteo';
+import { fetchSatellite, satelliteCovers } from '../api/satellite';
 import { analyse, MAX_DAYS, type Analysis } from '../domain/analysis';
+import { solarPosition } from '../domain/solar';
 import type { ModelRunInfo, SourceForecast } from '../domain/types';
 import { useLocation } from '../state/location';
 import { scoringFromSettings, useSettings } from '../state/settings';
@@ -18,6 +20,7 @@ import { useNow } from './useNow';
 export const REQUEST_DAYS = MAX_DAYS;
 const STALE_MS = 30 * 60 * 1000;
 const REFETCH_MS = 60 * 60 * 1000;
+const SATELLITE_MS = 15 * 60 * 1000;
 /** Forecasts older than this are flagged as possibly outdated. */
 export const STALE_AFTER_S = 3 * 3600;
 
@@ -133,6 +136,19 @@ export function useForecast(): ForecastResult {
     [sources],
   );
 
+  // Only improves the current hours: while it loads, if it fails or where there is none, the plain forecast is shown.
+  const satellite = useQuery({
+    queryKey: ['satellite', coordKey(loc.lat), coordKey(loc.lon)] as const,
+    queryFn: ({ signal }) => fetchSatellite(loc.lat, loc.lon, { signal }),
+    enabled: !blocked && satelliteCovers(loc.lat, loc.lon) && solarPosition(now, loc.lat, loc.lon).elevation > 0,
+    staleTime: SATELLITE_MS,
+    // Empty means that the satellite does not cover this place.
+    refetchInterval: (q) => (q.state.data?.length === 0 ? false : SATELLITE_MS),
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+  const measured = satellite.data;
+
   const { categories, linkeTurbidity } = settings;
   const scoring = useMemo(() => scoringFromSettings({ categories, linkeTurbidity }), [categories, linkeTurbidity]);
 
@@ -156,6 +172,7 @@ export function useForecast(): ForecastResult {
         minGhi: settings.minGhi,
       },
       scoring,
+      measured,
     });
   }, [
     forecasts,
@@ -171,6 +188,7 @@ export function useForecast(): ForecastResult {
     settings.windowPriority,
     settings.minGhi,
     scoring,
+    measured,
   ]);
 
   const fetchedTimes = forecasts.map((f) => f.fetchedAt);

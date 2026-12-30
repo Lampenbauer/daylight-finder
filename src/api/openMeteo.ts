@@ -27,7 +27,7 @@ export interface ForecastRequest {
   timezone?: string;
 }
 
-function roundCoord(v: number): string {
+export function roundCoord(v: number): string {
   return (Math.round(v * 1e4) / 1e4).toString();
 }
 

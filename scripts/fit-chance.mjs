@@ -1,5 +1,6 @@
 /**
- * Fits the chance of bright light (`chance` in src/config/scoring.ts) and checks how reliable it is.
+ * Fits the chance of bright light (`chanceWeights` in src/config/scoring.ts) and checks how reliable it is. Also shows
+ * how much the correction with satellite data (`nowcastWeights`) improves the current and the next hour.
  *
  *   node scripts/fit-chance.mjs
  *
@@ -64,6 +65,11 @@ async function get(name, url) {
 
 const variable = (lead) => (lead ? `shortwave_radiation_previous_day${lead}` : 'shortwave_radiation');
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+function median(a) {
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
 
 /** Every hour with a sun high enough for a window: the observed score and the scores of the families. */
 async function hoursOf([place, lat, lon]) {
@@ -92,7 +98,21 @@ async function hoursOf([place, lat, lon]) {
         }),
       ]),
     );
-    return [{ place, end, elevation: meanElevation, clearGhi: clearSky.ghi, ghi, observed: score(ghi), byLead }];
+    const newest = forecasts.map((f) => f.hourly.shortwave_radiation[f.index.get(end)]).filter((v) => typeof v === 'number');
+    return [
+      {
+        place,
+        end,
+        elevation: meanElevation,
+        winter: WINTER.includes(new Date(end * 1000).getUTCMonth()),
+        observed: score(ghi),
+        byLead,
+        observedCsi: ghi / clearSky.ghi,
+        /** Consensus of the newest forecasts. */
+        csi: newest.length >= 3 ? median(newest) / clearSky.ghi : null,
+        scoreOf: (csi) => score(csi * clearSky.ghi),
+      },
+    ];
   });
 }
 
@@ -223,4 +243,26 @@ for (const length of [1, 3]) {
   const other = hours.flatMap((h) => bestPerDay(windowsOf(h, length))).map((r) => ({ ...r, p: predict(weights, r.x) }));
   console.log(`${length} h windows (%):`, reliability(other));
   console.log(`${length} h windows, winter (%):`, reliability(other.filter((r) => r.winter)));
+}
+
+console.log('\nMean error of the score when part of the last measured deviation is carried over:');
+for (const [name, only] of [['all year', () => true], ['winter', (h) => h.winter]]) {
+  for (const age of [1, 2, 3]) {
+    const pairs = hours.flatMap((list) => {
+      const at = new Map(list.map((h) => [h.end, h]));
+      return list.flatMap((h) => {
+        const last = at.get(h.end - 3600 * age);
+        return only(h) && h.csi !== null && last && last.csi !== null ? [{ h, deviation: last.observedCsi - last.csi }] : [];
+      });
+    });
+    const error = (weight) =>
+      mean(
+        pairs.map(({ h, deviation }) => {
+          const csi = Math.min(Math.max(DEFAULT_SCORING.nowcastMaxCsi, h.csi), Math.max(0, h.csi + weight * deviation));
+          return Math.abs(h.scoreOf(csi) - h.observed);
+        }),
+      );
+    const gains = [0.2, 0.3, 0.45, 0.6, 0.7, 0.8].map((w) => `${w}: ${(100 * (error(w) / error(0) - 1)).toFixed(0)} %`);
+    console.log(`  ${name}, measured ${age} h before: ${error(0).toFixed(1)} points without,`, gains.join(', '));
+  }
 }

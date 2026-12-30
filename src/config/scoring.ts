@@ -53,6 +53,13 @@ export interface ScoringConfig {
   /** Lead time (hours) after which confidence is lowered by one level. */
   confidenceLeadHours: number;
 
+  /** How much of the last measured deviation from the forecast still applies one and two hours later – fitted, not a heuristic. */
+  nowcastWeights: number[];
+  /** The correction does not lift the clear-sky index above this value. */
+  nowcastMaxCsi: number;
+  /** A measured clear-sky index below this value counts as missing. */
+  nowcastMinCsi: number;
+
   /** Weights of the regression behind the chance of bright light, see `chanceFeatures` – fitted, not a heuristic. */
   chanceWeights: number[];
   /** From this chance on (%), the headline says that it gets bright, … */
@@ -95,8 +102,11 @@ export const DEFAULT_SCORING: ScoringConfig = {
   confidenceHigh: 0.12,
   confidenceModerate: 0.25,
   confidenceLeadHours: 120,
-  // From scripts/fit-chance.mjs, 21 December 2025 to 27 December 2026.
+  nowcastMaxCsi: 1.1,
+  nowcastMinCsi: 0.03,
+  // Both from scripts/fit-chance.mjs, 21 December 2025 to 27 December 2026.
   chanceWeights: [-0.237, 1.197, -0.006, -0.453, -1.037, -0.756],
+  nowcastWeights: [0.7, 0.45],
   chanceBright: 75,
   chanceLikely: 50,
   chancePossible: 30,

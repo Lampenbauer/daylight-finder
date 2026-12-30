@@ -5,7 +5,7 @@
  * radiation derived from satellite images afterwards, see scripts/fit-chance.mjs and section 9 of docs/METHODOLOGY.md.
  */
 import { DEFAULT_SCORING, type ScoringConfig } from '../config/scoring';
-import { finite, mean } from './stats';
+import { clamp, finite, mean } from './stats';
 import type { HourSlot } from './types';
 
 export interface ChanceInput {
@@ -38,14 +38,18 @@ export function chanceOf(input: ChanceInput, cfg: ScoringConfig = DEFAULT_SCORIN
   return 1 / (1 + Math.exp(-z));
 }
 
-/** Mean score of the hours, averaged over the model families that cover all of them. */
+/**
+ * Mean score of the hours, averaged over the model families that cover all of them. The families do not contain the
+ * correction with satellite data, so it is added.
+ */
 function familyScore(hours: HourSlot[]): number | null {
   const families = hours[0]?.consensus.ghi?.families ?? [];
   const scores = families.flatMap((f) => {
     const own = finite(hours.map((s) => s.scoreByFamily[f]));
     return own.length === hours.length ? [mean(own)!] : [];
   });
-  return mean(scores) ?? mean(finite(hours.map((s) => s.score)));
+  if (scores.length === 0) return mean(finite(hours.map((s) => s.score)));
+  return clamp(mean(scores)! + mean(hours.map((s) => s.nowcastShift ?? 0))!, 0, 100);
 }
 
 /**

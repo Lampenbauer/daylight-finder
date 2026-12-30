@@ -75,6 +75,9 @@ the highest resolution that covers the hour and the place speaks for its family.
 | HARMONIE-AROME | KNMI and DMI | physical | yes | off |
 | Open-Meteo Best Match | blend, shown for reference and excluded from the consensus | blend | yes | on |
 
+In Europe, Africa and the Middle East, the current and the next hour are also corrected with the light
+that a satellite has just measured.
+
 ### Limitations
 
 - The clear-sky reference assumes a typical haziness of the air, so the clear-sky index carries about
@@ -120,7 +123,7 @@ be updated. `node scripts/fit-chance.mjs` repeats the calibration of the chance 
 ```
 src/
   config/      weather models and all scoring parameters
-  api/         requests to Open-Meteo, geocoding, map grids, cloud and rain fields
+  api/         requests to Open-Meteo, satellite data, geocoding, map grids, cloud and rain fields
   domain/      pure logic: time zones, sun position, clear sky, consensus, score, windows, summary
   hooks/       forecast queries and environment
   state/       settings, places, selection, shareable link
@@ -139,6 +142,7 @@ docs/          methodology and screenshots
 | `BASE_PATH` | Path the app is served from | `/` |
 | `VITE_OPEN_METEO_FORECAST_HOST` | Host of the forecast API | `https://api.open-meteo.com` |
 | `VITE_OPEN_METEO_ENSEMBLE_HOST` | Host of the ensemble API | `https://ensemble-api.open-meteo.com` |
+| `VITE_OPEN_METEO_SATELLITE_HOST` | Host of the satellite API | `https://satellite-api.open-meteo.com` |
 
 ### Hosting your own copy
 
@@ -150,6 +154,7 @@ for link previews in `index.html` have to be adapted.
 Open-Meteo's free API is for **non-commercial use** and has request limits:
 
 - A full forecast for a place in Germany costs about 25–30 calls and is cached for 30 minutes.
+- The satellite data of the last hours are one small request every 15 minutes while the sun is up.
 - The brightness overlay of the map costs about 45 calls and is cached for an hour.
 - Cloud and rain fields come from Open-Meteo's
   [public storage](https://openmeteo.s3.amazonaws.com/index.html#data_spatial/) and do not count.
@@ -185,7 +190,7 @@ The code is available under the [MIT License](LICENSE). Data and other material 
 
 - **Weather data:** [Open-Meteo.com](https://open-meteo.com/),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), based on models of DWD, ECMWF, NOAA,
-  Météo-France, Google DeepMind, UK Met Office, KNMI and DMI. This includes the recorded responses in
+  Météo-France, Google DeepMind, UK Met Office, KNMI and DMI, and on satellite data of DWD. This includes the recorded responses in
   `tests/fixtures/`.
 - **Cloud and rain fields:** Deutscher Wetterdienst (ICON-D2) and ECMWF (IFS), both CC BY 4.0, by way
   of Open-Meteo. The cell positions in `public/icon-d2-grid.bin` are derived from data of Deutscher

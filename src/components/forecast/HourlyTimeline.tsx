@@ -56,6 +56,7 @@ function SlotSummary({ slot, i18n, tz, tempUnit }: { slot: HourSlot; i18n: I18n;
           </div>
         ))}
       </dl>
+      {slot.nowcastShift !== undefined && <p className="mt-1.5 text-ink-2">{i18n.t('time.nowcast')}</p>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { buildHourSlots, type AggregationOptions } from './aggregate';
 import { summariseDays } from './daily';
 import { buildSummary, type ForecastSummary } from './summary';
 import { addDays, localDateKey } from './time';
+import { applyNowcast } from './nowcast';
 import type { DaySummary, DaylightWindow, HourSlot, SourceForecast } from './types';
 import { bestWindowPerDay, bestWindows, type WindowOptions } from './windows';
 
@@ -16,6 +17,8 @@ export interface AnalysisInput {
   aggregation: AggregationOptions;
   windows: WindowOptions;
   scoring?: ScoringConfig;
+  /** Radiation measured by satellite in the last hours, if available. */
+  measured?: Array<{ end: number; ghi: number }>;
 }
 
 export interface Analysis {
@@ -45,11 +48,14 @@ export function analyse(input: AnalysisInput): Analysis | null {
   const elevation = representativeElevation(forecasts);
   // Later days are left out from the start, so that neither the windows nor the headline can name one of them.
   const endKey = addDays(localDateKey(input.now, timezone), input.horizonDays);
-  const slots = buildHourSlots(
+  const forecast = buildHourSlots(
     forecasts,
     { latitude: input.latitude, longitude: input.longitude, elevation, timezone, now: input.now, scoring },
     input.aggregation,
   ).filter((s) => s.dateKey < endKey);
+  // Whoever chooses a single model wants to see that model.
+  const slots =
+    input.measured && input.aggregation.method !== 'single' ? applyNowcast(forecast, input.measured, input.now, scoring) : forecast;
   const wOpts = { ...input.windows, scoring };
   const windowsByDay = bestWindowPerDay(slots, wOpts, input.now);
   const rankedWindows = bestWindows(slots, wOpts, 12, input.now);

@@ -53,6 +53,7 @@ export const de: Dictionary = {
   'time.prev': 'Vorherige Stunde',
   'time.next': 'Nächste Stunde',
   'time.now': 'Jetzt',
+  'time.nowcast': 'Mit Satellitendaten abgeglichen',
   'time.bar': 'Gewählte Stunde',
 
   'fresh.retrieved': 'Abgerufen {time}',
