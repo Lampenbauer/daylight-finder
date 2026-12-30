@@ -16,6 +16,7 @@ cloudless sky would deliver, instead of looking at cloud cover alone.
 |---|---|---|
 | **Model output** | GHI, direct and diffuse radiation, cloud layers, visibility, sunshine duration | Delivered by Open-Meteo straight from the weather models. These are forecasts, not observations. |
 | **Derived estimate** | Solar position, clear-sky irradiance, clear-sky index, daily irradiation | Physically based calculations made by the app. |
+| **Calibrated estimate** | Chance of bright light | Fitted to archived forecasts and satellite data, see section 9. |
 | **Heuristic** | Daylight Score, categories, agreement levels, window selection, summary sentences | Assessments defined by the app. They are documented, configurable and not standards. |
 
 ## 2. Data sources and requests
@@ -245,8 +246,36 @@ Adjustments:
 - A single family can never reach *high*.
 - With neither two families nor an ensemble spread, the level is *insufficient data*.
 
-**This is model agreement, not a calibrated probability.** "4 of 6 model families forecast bright
-light" counts models. It does not mean a 67 % chance.
+**This is model agreement, not a calibrated probability.** Models can agree and still be wrong
+together. How likely bright light really is, the app says separately:
+
+### Chance of bright light
+
+The chance answers how often it really got bright when the forecast looked like this. "Bright" means a
+mean score above 60, the upper limit of "moderate" in the settings. It is a logistic regression on:
+
+- the mean score of the window, averaged over the model families that cover all of it
+- the lead time, held constant from 7 days on
+- the sun elevation, because forecasts are less reliable under a low sun
+
+The weights come from [`scripts/fit-chance.mjs`](../scripts/fit-chance.mjs). It compares archived
+forecasts of five model families (ICON, IFS, AIFS, GFS and ARPEGE; WeatherNext has no archive) with
+the radiation that the DWD derived from satellite images afterwards. The data cover ten places from
+Hamar to Madrid between 21 December 2025 and 27 December 2026, with some gaps in the first weeks.
+Winter counts as much as the rest of the year. The table shows how often it got bright, for places
+and weeks that were not used for the fit (best 2-hour window of a day, 0 to 7 days ahead):
+
+| Forecast chance | 5 % | 15 % | 25 % | 35 % | 45 % | 55 % | 65 % | 75 % | 85 % | 95 % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all year | 8 % | 19 % | 27 % | 37 % | 47 % | 57 % | 62 % | 69 % | 82 % | 97 % |
+| November to February | 7 % | 14 % | 22 % | 32 % | 43 % | 55 % | 63 % | 69 % | 84 % | 98 % |
+
+The chance can be low although the score of the window is above 60. The score follows the median of the
+models, while the chance uses their mean and so reacts to single models that are much darker. In the
+archive this was right: where the median was above 60 and at least 8 points above the mean, the average
+chance was 60 %, and it got bright in 59 % of the cases.
+
+It is shown in steps of 5 %, between 5 and 95 %. Outside Europe it has not been checked.
 
 ## 10. Best daylight windows
 
@@ -321,20 +350,25 @@ be checked on the data select them, for example:
   text says that some light still comes through.
 - **"Clears by HH:MM"**: only when low cover starts at 70 % or more and later falls below 50 % for
   the rest of the day. It is left out once that time has passed.
-- **Agreement wording**: taken from the confidence levels of section 9. A bright spell uses the
-  middle level of its hours, so a single uncertain hour does not speak for all of them. A best
-  window uses the lowest level of its hours.
+- **Chance of bright light**: that of the best window of the day the text describes, see section 9.
+  It is left out while it is bright, and until all models have answered.
 
-- **Headline**: if the current hour is bright, it says until when. Otherwise it names the next
-  bright spell within the chosen 4, 7 or 10 days, from its first to its last hour.
-  A bright spell is an unbroken run of hours of one day with a score above 60. It has to last at
-  least as long as the chosen window length. A day without a bright spell counts too if its best
-  window has a **mean** score above 60, so that a single hour just below the limit does not make it a
-  dull day; the headline then names that window. If no day qualifies, the headline says that it will
-  probably not get properly bright, and the text beside it names the best window. Window priority and
-  minimum intensity only affect the choice of windows, not that of bright spells.
-- **"Best overall"**: names the best window if it differs from the bright spell, and only if its
-  mean score is above 60 too.
+- **Headline**: if the current hour is bright, it says until when. Otherwise it depends on the chance
+  of bright light within the chosen 4, 7 or 10 days:
+
+  | Chance | Headline |
+  |---|---|
+  | from 75 % | It gets bright on that day, with the hours. |
+  | 50–70 % | It will probably get bright on that day. |
+  | 30–45 % | The best chance of light is on that day. |
+  | up to 25 % | It will probably not get properly bright. |
+
+  It names the first day with a chance of at least 50 %, else the day with the best chance. When it
+  is not certain, the hours are in the text beside it. From 75 % on, it names the whole bright spell:
+  an unbroken run of hours of one day with a score above 60, at least as long as the chosen window
+  length.
+- **"Best overall"**: names the best window if it differs from the one described, and only if its
+  mean score is above 60.
 
 No language model is involved, and the same data always produce the same text.
 
@@ -434,7 +468,8 @@ From zoom level 14 on, the map shows the shadows of buildings for the selected h
 - Fog and low stratus are poorly forecast by every model.
 - Visibility comes from only some models.
 - WeatherNext 2 has no radiation.
-- Confidence is model agreement, not a calibrated probability.
+- Model agreement is not a probability. The chance of bright light is one, but it was calibrated in
+  Europe only.
 - Data are hourly, so there is no sub-hourly timing.
 - Open-Meteo's free tier is for non-commercial use and has daily request limits.
 

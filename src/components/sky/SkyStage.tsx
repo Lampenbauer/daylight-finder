@@ -19,8 +19,6 @@ export function skyStyle(c: SkyColors | null): CSSProperties | undefined {
   return c ? ({ '--sky-top': c.top, '--sky-horizon': c.horizon, '--sky-ink': c.ink } as CSSProperties) : undefined;
 }
 
-const AGREEMENT: MessageKey[] = ['summary.agreeHigh', 'summary.agreeModerate', 'summary.agreeLow', 'summary.agreeInsufficient', 'summary.fraction'];
-
 /** The answer, under the sky of the selected hour, with all days on one horizon. */
 export function SkyStage({
   view,
@@ -47,12 +45,12 @@ export function SkyStage({
 
   const failed = forecast.forecasts.length === 0 && forecast.sources.every((s) => s.state !== 'loading');
 
-  // The headline already names the window, so the matching sentence is left out. How far the models agree
-  // cannot be said before all of them have answered.
+  // The headline already names the window, so the matching sentence is left out. The chance
+  // cannot be given before all models have answered.
   const loading = forecast.sources.some((s) => s.state === 'loading');
   const omitted = new Set<MessageKey>([
     ...(a?.summary.nextBright ? (['summary.best', 'summary.bestOngoing'] as const) : []),
-    ...(loading ? AGREEMENT : []),
+    ...(loading ? (['summary.chance'] as const) : []),
   ]);
   const sentences = a ? a.summary.sentences.filter((m) => !omitted.has(m.key)) : [];
 

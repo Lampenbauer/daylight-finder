@@ -23,12 +23,13 @@ function slotsOf(days: number[][], lowCloud?: (day: number, hour: number) => num
         score,
         csi: score === null ? null : score / 100,
         isDaylight: score !== null,
-        sun: { csGhi: score === null ? 0 : 200 },
+        sun: { csGhi: score === null ? 0 : 200, meanElevation: 30 },
         consensus: {
           ghi: { value: (score ?? 0) * 2, families: [] },
           ...(cloudLow === undefined ? {} : { cloudLow: { value: cloudLow } }),
         },
         csiByFamily: {},
+        scoreByFamily: {},
         lightType: 'direct',
         confidence: 'high',
       } as unknown as HourSlot;
@@ -95,20 +96,61 @@ describe('summary text', () => {
   it('names a window that is bright on average when one of its hours is just below the threshold', () => {
     const slots = slotsOf([[30, 30, 30], [40, 57, 70, 30]]);
     const s = summarise(slots, at(0, 7));
-    expect(s.answer).toMatchObject({ key: 'summary.nextBright', params: { start: time(1, 10), end: time(1, 12) } });
+    expect(s.answer.key).toBe('summary.likelyBright');
+    expect(s.sentences[0]).toMatchObject({ key: 'summary.bestHours', params: { start: time(1, 10), end: time(1, 12) } });
     expect(s.focus).toBe(s.nextBright);
     // Halfway through its first hour it is not bright yet.
-    expect(summarise(slots, at(1, 10.5)).answer.key).toBe('summary.nextBright');
+    expect(summarise(slots, at(1, 10.5)).answer.key).toBe('summary.likelyBright');
     // In the second hour it is.
     expect(summarise(slots, at(1, 11.5)).answer).toMatchObject({ key: 'summary.brightNow', params: { end: time(1, 12) } });
-    // Exactly on the threshold is not bright.
-    expect(summarise(slotsOf([[40, 60, 60, 30]]), at(0, 7)).answer.key).toBe('summary.noBright');
   });
 
   it('does not skip a day that is bright on average for a brighter one later', () => {
     const s = summarise(slotsOf([[30, 30, 30], [40, 57, 70, 30], [40, 58, 72, 30], [80, 90, 90, 80]]), at(0, 7));
     expect(s.answer.params).toMatchObject({ start: time(1, 10), end: time(1, 12) });
     expect(s.sentences.at(-1)).toMatchObject({ key: 'summary.bestOverall', params: { start: time(3, 10), end: time(3, 12) } });
+  });
+
+  it('words the headline by the chance of bright light', () => {
+    // Two equal hours, so that the window has exactly this score.
+    const forScore = (score: number) => summarise(slotsOf([[20, score, score, 20]]), at(0, 7));
+    const seen = new Map<string, number[]>();
+    for (let score = 25; score <= 100; score++) {
+      const s = forScore(score);
+      const { key } = s.answer;
+      seen.set(key, [...(seen.get(key) ?? []), s.chance!]);
+      expect(s.sentences.find((m) => m.key === 'summary.chance')!.params).toEqual({ p: { kind: 'num', v: s.chance } });
+      // Only an uncertain headline leaves the hours to the text beside it.
+      expect(s.keys.includes('summary.bestHours')).toBe(key === 'summary.likelyBright' || key === 'summary.bestChance');
+    }
+    expect([...seen.keys()]).toEqual(['summary.noBright', 'summary.bestChance', 'summary.likelyBright', 'summary.nextBright']);
+    expect(Math.max(...seen.get('summary.noBright')!)).toBe(25);
+    expect([seen.get('summary.bestChance')![0], seen.get('summary.bestChance')!.at(-1)]).toEqual([30, 45]);
+    expect([seen.get('summary.likelyBright')![0], seen.get('summary.likelyBright')!.at(-1)]).toEqual([50, 70]);
+    expect(Math.min(...seen.get('summary.nextBright')!)).toBe(75);
+  });
+
+  it('names the best chance if no day is more likely bright than not', () => {
+    const s = summarise(slotsOf([[30, 30, 30], [40, 52, 52, 30], [40, 56, 56, 30], [30, 50, 50, 30]]), at(0, 7));
+    expect(s.answer).toMatchObject({ key: 'summary.bestChance', params: { day: { dateKey: '2026-12-29' } } });
+  });
+
+  it('names the hours that also stand below the arch of that day', () => {
+    // From 12 to 14 the score is higher, but from 11 to 13 there is much more light.
+    const slots = slotsOf([[20, 40, 58, 66, 62, 20]]);
+    const ghi = [50, 300, 600, 600, 100, 50];
+    ghi.forEach((v, i) => (slots[9 + i]!.consensus.ghi!.value = v));
+    const s = summarise(slots, at(0, 7));
+    expect(['summary.likelyBright', 'summary.bestChance']).toContain(s.answer.key);
+    expect(s.focus).toEqual(s.bestToday);
+    expect(s.focus!.start).toBe(at(0, 11));
+    expect(s.keys).not.toContain('summary.bestOverall');
+  });
+
+  it('gives no chance for light that is already there', () => {
+    const s = summarise(slotsOf([[75, 70, 40]]), at(0, 9.5));
+    expect(s.answer.key).toBe('summary.brightNow');
+    expect(s.keys).not.toContain('summary.chance');
   });
 
   it('calls the light under clouds bright only if the headline does', () => {
@@ -118,10 +160,10 @@ describe('summary text', () => {
       return summarise(slots, at(0, 7));
     };
     const bright = under([50, 70, 70, 50]);
-    expect(bright.answer.key).toBe('summary.nextBright');
+    expect(bright.answer.key).toBe('summary.likelyBright');
     expect(bright.keys).toContain('summary.brightDiffuse');
     const dull = under([50, 55, 55, 50]);
-    expect(dull.answer.key).toBe('summary.noBright');
+    expect(dull.answer.key).toBe('summary.bestChance');
     expect(dull.keys).toContain('summary.someDiffuse');
     expect(dull.keys).not.toContain('summary.brightDiffuse');
   });

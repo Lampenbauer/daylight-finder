@@ -26,7 +26,8 @@ test.describe('forecast page', () => {
     await page.goto('./');
 
     await expect(page.getByRole('region', { name: 'When will it be bright outside again?' })).toBeVisible();
-    await expect(page.getByTestId('hero-answer')).toHaveText('It gets bright on Sunday from 13:00 to 15:00.');
+    await expect(page.getByTestId('hero-answer')).toHaveText('The best chance of light is on Sunday.');
+    await expect(page.getByTestId('hero')).toContainText(/The best time is from 11:00 to 13:00\..*The chance of bright light is \d+ %\./);
     await expect(page.getByTestId('retrieved')).toBeVisible();
 
     const days = page.getByTestId('day-strip').getByRole('listitem');
@@ -150,7 +151,7 @@ test.describe('forecast page', () => {
         });
         await page.goto('./');
         // This sentence is only shown once all models have answered.
-        await expect(page.getByTestId('hero')).toContainText(/\d (von|of) \d (Modellfamilien|model families)/, { timeout: 15_000 });
+        await expect(page.getByTestId('hero')).toContainText(/Chance auf helles Licht|chance of bright light/, { timeout: 15_000 });
         const seen = await page.evaluate(() => {
           const { bottoms, texts } = (window as unknown as { seen: { bottoms: Set<number>; texts: Set<string> } }).seen;
           return { bottoms: [...bottoms], texts: texts.size };

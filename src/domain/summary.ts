@@ -3,10 +3,10 @@
  * in the active language – no language model is involved, and every statement is backed by a
  * checkable condition on the forecast data.
  */
-import { FAMILIES, type FamilyId } from '../config/models';
 import { DEFAULT_SCORING, type ScoringConfig } from '../config/scoring';
+import { brightChance } from './chance';
 import { isPersistentLowCloud, isThinHighCloud, layerMeans, lowCloudClearingTime } from './clouds';
-import { finite, mean } from './stats';
+import { finite } from './stats';
 import { addDays, localDateKey } from './time';
 import type { DaySummary, DaylightWindow, HourSlot } from './types';
 import { nextBrightSpell } from './windows';
@@ -19,6 +19,7 @@ export type MessageParam =
 
 export type MessageKey =
   | 'summary.best'
+  | 'summary.bestHours'
   | 'summary.bestOngoing'
   | 'summary.noWindow'
   | 'summary.thinHigh'
@@ -31,12 +32,10 @@ export type MessageKey =
   | 'summary.mixed'
   | 'summary.clearing'
   | 'summary.rainRisk'
-  | 'summary.agreeHigh'
-  | 'summary.agreeModerate'
-  | 'summary.agreeLow'
-  | 'summary.agreeInsufficient'
-  | 'summary.fraction'
+  | 'summary.chance'
   | 'summary.nextBright'
+  | 'summary.likelyBright'
+  | 'summary.bestChance'
   | 'summary.brightNow'
   | 'summary.brightAllDay'
   | 'summary.noBright'
@@ -53,10 +52,12 @@ export interface ForecastSummary {
   bestTomorrow: DaylightWindow | null;
   brightestDay: DaySummary | null;
   bestUpcoming: DaylightWindow | null;
-  /** The whole bright spell, or a window of the chosen length that is bright on average. */
+  /** The window named in the answer line: a whole bright spell, or a window of the chosen length. */
   nextBright: DaylightWindow | null;
-  /** The window the answer line and the sentences describe: the next bright spell, else the best window. */
+  /** The window the sentences describe: the one in the answer line, else the best window. */
   focus: DaylightWindow | null;
+  /** Chance of bright light in the best window of the day of `focus` (%). */
+  chance: number | null;
   sentences: Message[];
   /** "Will it be bright again?" answer line. */
   answer: Message;
@@ -64,23 +65,6 @@ export interface ForecastSummary {
 
 function windowSlots(slots: HourSlot[], w: DaylightWindow): HourSlot[] {
   return slots.filter((s) => s.start >= w.start && s.end <= w.end);
-}
-
-/** Families whose own mean CSI in the window indicates bright conditions (≥ 0.6). */
-export function familiesBright(slots: HourSlot[], w: DaylightWindow): { k: number; n: number } {
-  const ws = windowSlots(slots, w);
-  const families = new Set<FamilyId>();
-  for (const s of ws) for (const f of s.consensus.ghi?.families ?? []) families.add(f);
-  let k = 0;
-  let n = 0;
-  for (const f of families) {
-    if (!FAMILIES[f].independent) continue;
-    const vals = finite(ws.map((s) => s.csiByFamily[f]));
-    if (vals.length < ws.length) continue;
-    n++;
-    if ((mean(vals) ?? 0) >= 0.6) k++;
-  }
-  return { k, n };
 }
 
 export function buildSummary(
@@ -111,27 +95,53 @@ export function buildSummary(
     .sort((a, b) => b.utility - a.utility || a.start - b.start);
   const bestUpcoming = upcoming[0] ?? null;
 
-  // The next day with a bright spell. A day without one counts too if a window is bright on average: a single
-  // hour just below the threshold must not turn it into a dull day.
-  const spell = nextBrightSpell(slots, now, brightThreshold, windows.minHours);
-  const onAverage = upcoming.filter((w) => w.meanScore > brightThreshold && (!spell || w.dateKey < spell.dateKey));
-  const firstDay = onAverage.map((w) => w.dateKey).sort()[0];
-  const nextBright = onAverage.find((w) => w.dateKey === firstDay) ?? spell;
-  // In a window that is only bright on average, the current hour is not bright.
-  const isBrightNow = nextBright !== null && nextBright === spell && nextBright.start <= now;
+  // Every day stands for its best window, whose hours and score are also shown below its arch. The headline names the
+  // first day on which it is more likely to be bright than not, else the day with the best chance.
+  const chanceOf = (w: DaylightWindow) => brightChance(windowSlots(slots, w), now, cfg);
+  const candidates = days.flatMap(({ dateKey }) => {
+    const spell = nextBrightSpell(slots.filter((s) => s.dateKey === dateKey), now, brightThreshold, windows.minHours);
+    if (spell && spell.start <= now) return [{ window: spell, chance: chanceOf(spell), brightNow: true }];
+    const window = windows.byDay.get(dateKey) ?? spell;
+    if (!window) return [];
+    const chance = chanceOf(window);
+    // Once it is as good as certain, the whole bright spell around that window is named.
+    const whole = chance >= cfg.chanceBright && spell && spell.start <= window.start && spell.end >= window.end;
+    return [{ window: whole ? spell : window, chance, brightNow: false }];
+  });
+  const top = candidates.reduce<(typeof candidates)[number] | null>((best, c) => (best && best.chance >= c.chance ? best : c), null);
+  const named =
+    candidates.find((c) => c.brightNow || c.chance >= cfg.chanceLikely) ?? (top && top.chance >= cfg.chancePossible ? top : null);
+  const nextBright = named?.window ?? null;
 
   // The sentences describe the window named in the answer line, so that the text never contradicts
   // the headline. If a different window ranks best, one closing sentence names it.
   const focus = nextBright ?? bestUpcoming;
   const focusIsBest = focus !== null && bestUpcoming !== null && focus.start === bestUpcoming.start && focus.end === bestUpcoming.end;
+  const chance = named?.chance ?? (focus && chanceOf(focus));
+  const isLikely = named !== null && (named.brightNow || named.chance >= cfg.chanceLikely);
   const windowParams = (w: DaylightWindow) => ({
     day: { kind: 'day' as const, dateKey: w.dateKey },
     start: { kind: 'time' as const, t: w.start },
     end: { kind: 'time' as const, t: w.end },
   });
 
+  const answerKey = (): MessageKey => {
+    if (!named) return 'summary.noBright';
+    if (named.brightNow) return localDateKey(named.window.end, timezone) === todayKey ? 'summary.brightNow' : 'summary.brightAllDay';
+    if (named.chance >= cfg.chanceBright) return 'summary.nextBright';
+    return isLikely ? 'summary.likelyBright' : 'summary.bestChance';
+  };
+  const answer: Message = {
+    key: answerKey(),
+    params: named ? windowParams(named.window) : { days: { kind: 'num', v: days.length } },
+  };
+
   const sentences: Message[] = [];
   if (focus) {
+    // While it is not certain that it gets bright, the headline only names the day.
+    if (answer.key === 'summary.likelyBright' || answer.key === 'summary.bestChance') {
+      sentences.push({ key: 'summary.bestHours', params: windowParams(focus) });
+    }
     if (focusIsBest) {
       sentences.push({ key: focus.start <= now ? 'summary.bestOngoing' : 'summary.best', params: windowParams(focus) });
     }
@@ -147,8 +157,8 @@ export function buildSummary(
     } else if (focus.lightType === 'sunAndClouds') {
       sentences.push({ key: 'summary.sunAndClouds' });
     } else if (focus.lightType === 'brightDiffuse') {
-      // Must not call the light bright when the headline says that it does not get bright.
-      sentences.push({ key: nextBright ? 'summary.brightDiffuse' : 'summary.someDiffuse' });
+      // Must not call the light bright when the headline does not.
+      sentences.push({ key: isLikely ? 'summary.brightDiffuse' : 'summary.someDiffuse' });
     } else if (focus.meanScore <= cfg.categories[1]) {
       sentences.push({ key: 'summary.dim' });
     } else {
@@ -171,16 +181,9 @@ export function buildSummary(
       });
     }
 
-    const { k, n } = familiesBright(slots, focus);
-    const agreementKey = {
-      high: 'summary.agreeHigh',
-      moderate: 'summary.agreeModerate',
-      low: 'summary.agreeLow',
-      insufficient: 'summary.agreeInsufficient',
-    }[focus.confidence] as MessageKey;
-    sentences.push({ key: agreementKey, params: { n: { kind: 'num', v: n } } });
-    if (n >= 2 && nextBright) {
-      sentences.push({ key: 'summary.fraction', params: { k: { kind: 'num', v: k }, n: { kind: 'num', v: n } } });
+    // What is bright right now needs no chance.
+    if (chance !== null && !named?.brightNow) {
+      sentences.push({ key: 'summary.chance', params: { p: { kind: 'num', v: chance } } });
     }
 
     // A dull window can still rank first, for example when it is the driest one.
@@ -191,21 +194,5 @@ export function buildSummary(
     sentences.push({ key: 'summary.noWindow' });
   }
 
-  const answer: Message = nextBright
-    ? {
-        key:
-          !isBrightNow
-            ? 'summary.nextBright'
-            : localDateKey(nextBright.end, timezone) === todayKey
-              ? 'summary.brightNow'
-              : 'summary.brightAllDay',
-        params: {
-          day: { kind: 'day', dateKey: nextBright.dateKey },
-          start: { kind: 'time', t: nextBright.start },
-          end: { kind: 'time', t: nextBright.end },
-        },
-      }
-    : { key: 'summary.noBright', params: { days: { kind: 'num', v: days.length } } };
-
-  return { todayKey, bestToday, bestTomorrow, brightestDay, bestUpcoming, nextBright, focus, sentences, answer };
+  return { todayKey, bestToday, bestTomorrow, brightestDay, bestUpcoming, nextBright, focus, chance, sentences, answer };
 }

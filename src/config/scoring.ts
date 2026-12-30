@@ -52,6 +52,15 @@ export interface ScoringConfig {
   confidenceModerate: number;
   /** Lead time (hours) after which confidence is lowered by one level. */
   confidenceLeadHours: number;
+
+  /** Weights of the regression behind the chance of bright light, see `chanceFeatures` – fitted, not a heuristic. */
+  chanceWeights: number[];
+  /** From this chance on (%), the headline says that it gets bright, … */
+  chanceBright: number;
+  /** … that it probably does, … */
+  chanceLikely: number;
+  /** … or where the best chance is. Below it, the headline says that it does not get properly bright. */
+  chancePossible: number;
 }
 
 export const DEFAULT_SCORING: ScoringConfig = {
@@ -86,6 +95,11 @@ export const DEFAULT_SCORING: ScoringConfig = {
   confidenceHigh: 0.12,
   confidenceModerate: 0.25,
   confidenceLeadHours: 120,
+  // From scripts/fit-chance.mjs, 21 December 2025 to 27 December 2026.
+  chanceWeights: [-0.237, 1.197, -0.006, -0.453, -1.037, -0.756],
+  chanceBright: 75,
+  chanceLikely: 50,
+  chancePossible: 30,
 };
 
 export type ScoreCategory = 'veryGloomy' | 'overcastDark' | 'moderate' | 'bright' | 'excellent';

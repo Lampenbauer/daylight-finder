@@ -194,8 +194,23 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
         the level drops by one step, and a single family can never reach “high”.
       </p>
       <p>
-        <strong>This is model agreement, not a calibrated probability.</strong> When the summary says “4 of 6 model
-        families forecast bright light”, it counts models. It does not mean a 67 % chance.
+        <strong>This is model agreement, not a calibrated probability.</strong> Models can agree and still be wrong
+        together.
+      </p>
+
+      <h2>Chance of bright light</h2>
+      <p>
+        The chance says how often it really got bright when the forecast looked like this. “Bright” means a mean Daylight
+        Score above {DEFAULT_SCORING.categories[2]}. It depends on the scores of all model families, the lead time and the
+        height of the sun. For this, a year of archived forecasts for ten places in Europe was compared with the radiation
+        that the German Weather Service (DWD) derived from satellite images afterwards. For places and weeks that were not
+        used for the calibration, the chance was off by 6 percentage points at most. It is shown in steps of 5 %. Outside
+        Europe it has not been checked.
+      </p>
+      <p>
+        The headline follows the chance: from {DEFAULT_SCORING.chanceBright} % on “it gets bright”, from{' '}
+        {DEFAULT_SCORING.chanceLikely} % “it will probably get bright”, and from {DEFAULT_SCORING.chancePossible} % it
+        names the day with the best chance.
       </p>
 
       <h2>Best daylight windows</h2>
@@ -451,8 +466,23 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
         erreicht nie „hoch“.
       </p>
       <p>
-        <strong>Das ist Modellübereinstimmung, keine kalibrierte Wahrscheinlichkeit.</strong> „4 von 6 Modellfamilien
-        sagen helles Licht voraus“ zählt Modelle und bedeutet keine Wahrscheinlichkeit von 67 %.
+        <strong>Das ist Modellübereinstimmung, keine kalibrierte Wahrscheinlichkeit.</strong> Modelle können sich einig sein
+        und trotzdem gemeinsam danebenliegen.
+      </p>
+
+      <h2>Chance auf helles Licht</h2>
+      <p>
+        Die Chance sagt, wie oft es bei einer solchen Vorhersage tatsächlich hell wurde. „Hell“ heißt: im Mittel mehr als{' '}
+        {DEFAULT_SCORING.categories[2]} Punkte. Sie hängt von den Punktzahlen aller Modellfamilien, der Vorlaufzeit und der
+        Sonnenhöhe ab. Dafür wurden archivierte Vorhersagen eines Jahres für zehn Orte in Europa mit der Strahlung
+        verglichen, die der Deutsche Wetterdienst danach aus Satellitenbildern abgeleitet hat. An Orten und in Wochen, die
+        nicht zur Eichung dienten, lag die Chance höchstens 6 Prozentpunkte daneben. Sie wird in Schritten von 5 % gezeigt.
+        Außerhalb Europas ist sie nicht geprüft.
+      </p>
+      <p>
+        Danach richtet sich die Überschrift: Ab {DEFAULT_SCORING.chanceBright} % „wird es hell“, ab{' '}
+        {DEFAULT_SCORING.chanceLikely} % „wird es wahrscheinlich hell“, und ab {DEFAULT_SCORING.chancePossible} % nennt sie
+        den Tag mit der besten Chance.
       </p>
 
       <h2>Beste Tageslichtfenster</h2>

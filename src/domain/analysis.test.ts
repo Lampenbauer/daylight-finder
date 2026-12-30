@@ -74,15 +74,15 @@ describe('analysis of recorded real data', () => {
     for (const w of a.rankedWindows) expect(w.end).toBeGreaterThan(FIXTURE_NOW);
   });
 
-  it('produces a deterministic summary with an agreement statement', () => {
+  it('produces a deterministic summary with the chance of bright light', () => {
     const again = analyse({ ...base, forecasts: loadFixtures(), now: FIXTURE_NOW })!;
     expect(again.summary).toEqual(a.summary);
     const keys = a.summary.sentences.map((m) => m.key);
-    // The next bright spell is on Thursday, but Friday is brighter still.
-    expect(a.summary.focus?.dateKey).toBe('2026-12-31');
+    // Some hours of Thursday are just above the threshold, but only Friday is more likely bright than not.
+    expect(a.summary.focus?.dateKey).toBe('2027-01-01');
     expect(a.summary.bestUpcoming?.dateKey).toBe('2027-01-01');
-    expect(keys.at(-1)).toBe('summary.bestOverall');
-    expect(keys.some((k) => k.startsWith('summary.agree'))).toBe(true);
+    expect(a.summary.chance).toBeGreaterThanOrEqual(50);
+    expect(keys).toContain('summary.chance');
   });
 });
 

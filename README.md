@@ -80,7 +80,9 @@ the highest resolution that covers the hour and the place speaks for its family.
 - The clear-sky reference assumes a typical haziness of the air, so the clear-sky index carries about
   ±10 % uncertainty.
 - Fog and low stratus are hard to forecast for every model.
-- "Agreement" says how close the models are to each other. It is not a calibrated probability.
+- "Agreement" says how close the models are to each other. It is not a probability. The chance of
+  bright light is one: it was calibrated with a year of forecasts and satellite data, but only in
+  Europe.
 - Data are hourly, so there is no finer timing.
 - Clouds and rain on the map are a forecast, not a radar or satellite image.
 
@@ -111,7 +113,7 @@ Then open http://localhost:5173.
 
 The tests use real Open-Meteo responses for Berlin, recorded on 29 December 2026, and never call the
 live services. `node scripts/record-fixtures.mjs` records new ones; the expected values then have to
-be updated.
+be updated. `node scripts/fit-chance.mjs` repeats the calibration of the chance of bright light.
 
 ### Project structure
 
@@ -126,7 +128,7 @@ src/
   components/  sky, forecast, charts, map, layout, settings, pages
 tests/         recorded weather and test helpers
 e2e/           Playwright tests
-scripts/       recording of test data, generator for the ICON-D2 grid
+scripts/       recording of test data, calibration of the chance, generator for the ICON-D2 grid
 docs/          methodology and screenshots
 ```
 
