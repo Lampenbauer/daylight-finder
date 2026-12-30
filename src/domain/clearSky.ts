@@ -3,7 +3,7 @@
  *
  * - Ineichen & Perez (2002), "A new airmass independent formulation for the Linke turbidity
  *   coefficient", Solar Energy 73(3). Implemented after pvlib-python `clearsky.ineichen`
- *   (including the Perez enhancement disabled, as in pvlib's default).
+ *   with `perez_enhancement=True`, but with that term limited (see `PEREZ_MAX_AIRMASS`).
  * - Haurwitz (1945/1946), GHI only, depends solely on the solar zenith angle.
  *
  * Open-Meteo radiation values are means over the *preceding hour*, so the clear-sky reference
@@ -49,6 +49,14 @@ export function altitudeToPressure(altitude: number): number {
   return 100 * ((44331.514 - altitude) / 11880.516) ** (1 / 0.1902632);
 }
 
+/**
+ * The Perez term exp(0.01·AM^1.8) of the GHI formula hardly matters under a high sun. Without it, the light of
+ * a low sun is far too weak: by about 30 % at 5–7° elevation. The term grows without bounds towards the horizon,
+ * so it is held constant beyond this absolute air mass (about 5° elevation). The limit was chosen by comparison
+ * with satellite-based clear-sky radiation of the DWD, see section 4 of docs/METHODOLOGY.md.
+ */
+export const PEREZ_MAX_AIRMASS = 10;
+
 /** Ineichen–Perez clear-sky GHI/DNI/DHI for a single instant. */
 export function ineichen(
   apparentZenith: number,
@@ -67,7 +75,8 @@ export function ineichen(
   const cg1 = 5.09e-5 * altitude + 0.868;
   const cg2 = 3.92e-5 * altitude + 0.0387;
 
-  const ghi = cg1 * dniExtra * cosZ * Math.max(Math.exp(-cg2 * amAbs * (fh1 + fh2 * (tl - 1))), 0);
+  const perez = Math.exp(0.01 * Math.min(amAbs, PEREZ_MAX_AIRMASS) ** 1.8);
+  const ghi = cg1 * dniExtra * cosZ * Math.max(Math.exp(-cg2 * amAbs * (fh1 + fh2 * (tl - 1))), 0) * perez;
 
   const b = 0.664 + 0.163 / fh1;
   const bnci = dniExtra * Math.max(b * Math.exp(-0.09 * amAbs * (tl - 1)), 0);

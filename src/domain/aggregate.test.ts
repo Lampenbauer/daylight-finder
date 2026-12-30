@@ -120,8 +120,8 @@ describe('with recorded real data (Berlin, 2026-12-29)', () => {
     expect(night.lightType).toBe('night');
     expect(night.csi).toBeNull();
     const noon = slots.find((s) => s.end === unix('2026-12-29T12:00:00Z'))!;
-    expect(noon.sun.csGhi).toBeGreaterThan(140);
-    expect(noon.sun.csGhi).toBeLessThan(200);
+    expect(noon.sun.csGhi).toBeGreaterThan(180);
+    expect(noon.sun.csGhi).toBeLessThan(230);
     expect(noon.consensus.ghi!.n).toBeGreaterThanOrEqual(5);
   });
 

@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { SOURCE_BY_ID } from '../src/config/models';
 import { normaliseResponse } from '../src/api/openMeteo';
 import type { SourceForecast } from '../src/domain/types';
-import { dimBrightDays, type Hourly } from './scenario';
+import { brightOnSunday, type Hourly } from './scenario';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'berlin');
 
-/** Real Open-Meteo responses for Berlin, recorded on 2026-12-29 (see tests/fixtures/berlin/_meta.json). `dimmed` applies `dimBrightDays`. */
-export function loadFixtures(dimmed = false): SourceForecast[] {
+/** Real Open-Meteo responses for Berlin, recorded on 2026-12-29 (see tests/fixtures/berlin/_meta.json). `lateBright` applies `brightOnSunday`. */
+export function loadFixtures(lateBright = false): SourceForecast[] {
   const meta = JSON.parse(readFileSync(join(DIR, '_meta.json'), 'utf8')) as { recordedAt: string };
   const fetchedAt = Math.floor(Date.parse(meta.recordedAt) / 1000);
   return readdirSync(DIR)
@@ -19,7 +19,7 @@ export function loadFixtures(dimmed = false): SourceForecast[] {
       const source = SOURCE_BY_ID[id];
       if (!source) throw new Error(`Unknown fixture source ${id}`);
       const body = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { hourly: Hourly };
-      return normaliseResponse(source, dimmed ? { ...body, hourly: dimBrightDays(body.hourly) } : body, fetchedAt);
+      return normaliseResponse(source, lateBright ? { ...body, hourly: brightOnSunday(body.hourly) } : body, fetchedAt);
     });
 }
 

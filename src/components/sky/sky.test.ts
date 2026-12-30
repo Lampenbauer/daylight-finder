@@ -3,7 +3,7 @@ import { FIXTURE_NOW, loadFixtures, FIXTURE_PLACE } from '../../../tests/fixture
 import { defaultEnabledFamilies } from '../../config/models';
 import { analyse } from '../../domain/analysis';
 import type { HourSlot } from '../../domain/types';
-import { archScale, buildArch, hourAt, smoothPath, sunPoint, xOf } from './arch';
+import { archScale, buildArch, hourAt, potentialGhi, smoothPath, sunPoint, xOf, yOf } from './arch';
 import { contrast, LIGHT_INK, LIGHT_RAMP, lightColor, skyColors } from './skyColors';
 
 const a = analyse({
@@ -74,6 +74,44 @@ describe('day arches', () => {
         expect(y).toBeLessThanOrEqual(100);
         if (s.sun.upFraction === 1) expect(hourAt(arches[i]!, d, scale, x)).toBe(s);
       }
+    });
+  });
+
+  it('never show less light as possible than arrives', () => {
+    const d = a.days[0]!;
+    // As in snow: 10 % more light than the clear-sky model expects, but only until noon.
+    const slots = a.slots
+      .filter((s) => s.dateKey === d.dateKey)
+      .map((s): HourSlot => {
+        const value = s.sun.csGhi * (s.end <= d.start + 12 * 3600 ? 1.1 : 0.5);
+        return { ...s, consensus: { ...s.consensus, ghi: { ...s.consensus.ghi!, value } } };
+      });
+    const own = archScale([d], slots);
+    const arch = buildArch(d, slots, own);
+    for (const s of arch.hours) {
+      const ghi = s.consensus.ghi!.value;
+      expect(potentialGhi(s)).toBe(Math.max(ghi, s.sun.csGhi));
+      expect(sunPoint(s, d, own)[1]).toBeLessThanOrEqual(yOf(own, ghi));
+    }
+    // Also between the hours, except for a difference that cannot be seen (percent of the height).
+    const heightAt = (path: string) => {
+      const n = [...path.matchAll(/-?[\d.]+/g)].map((m) => Number(m[0]));
+      const pts: Array<[number, number]> = [];
+      for (let i = 0; i + 7 < n.length; i += 6) {
+        for (let k = 0; k <= 50; k++) {
+          const t = k / 50;
+          const b = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+          const at = (o: number) => b.reduce((sum, w, j) => sum + w * n[i + 2 * j + o]!, 0);
+          pts.push([at(0), at(1)]);
+        }
+      }
+      return pts;
+    };
+    // Both curves have the same points in time, and so the same x at every step.
+    const potential = heightAt(arch.potential);
+    heightAt(arch.lightLine!).forEach(([x, y], i) => {
+      expect(potential[i]![0]).toBeCloseTo(x, 1);
+      expect(potential[i]![1]).toBeLessThan(y + 1);
     });
   });
 

@@ -1,4 +1,5 @@
 import { DEFAULT_SCORING } from '../../config/scoring';
+import { PEREZ_MAX_AIRMASS } from '../../domain/clearSky';
 import { useI18n } from '../../i18n';
 import { useSettings } from '../../state/settings';
 
@@ -109,11 +110,13 @@ function MethodologyEn({ bounds }: { bounds: number[] }) {
         Ineichen–Perez model (2002) with the Kasten–Young air mass, the site elevation reported by the API and a Linke
         turbidity of {DEFAULT_SCORING.clearSky.linkeTurbidity.toFixed(1)} (adjustable in the settings). It is averaged
         over the same preceding hour as the forecast (12 sub-samples), so forecast and potential are comparable. The
-        implementation is tested against pvlib.
+        implementation is tested against pvlib. For a low sun, the formula’s Perez term is included up to an air mass of{' '}
+        {PEREZ_MAX_AIRMASS}; this was checked against clear-sky values that the DWD derives from satellite data.
       </p>
       <p>
         The <strong>clear-sky index</strong> is CSI = GHI / GHI<sub>clear</sub>. It is not clipped: values above 1 occur
-        with cloud enhancement (bright cloud edges reflecting additional light). CSI is undefined when the clear-sky
+        with cloud enhancement (bright cloud edges reflecting additional light) and over snow. In the day arches, the dotted
+        line is then raised to the forecast light, so that it always is the upper limit. CSI is undefined when the clear-sky
         irradiance is below {DEFAULT_SCORING.csiMinClearSkyGhi} W/m² or the sun is lower than{' '}
         {DEFAULT_SCORING.csiMinElevation}° – near sunrise and sunset the ratio of two small numbers is meaningless.
       </p>
@@ -365,11 +368,13 @@ function MethodologyDe({ bounds }: { bounds: number[] }) {
         (2002) mit Kasten-Young-Luftmasse, der von der API gemeldeten Geländehöhe und einer Linke-Trübung von{' '}
         {DEFAULT_SCORING.clearSky.linkeTurbidity.toFixed(1).replace('.', ',')} (in den Einstellungen änderbar). Sie wird
         über dieselbe vorangegangene Stunde gemittelt wie die Prognose (12 Stützstellen). Die Umsetzung ist gegen pvlib
-        getestet.
+        getestet. Für tief stehende Sonne ist der Perez-Term der Formel bis zu einer Luftmasse von {PEREZ_MAX_AIRMASS}{' '}
+        enthalten; geprüft wurde das an Klarhimmelwerten, die der DWD aus Satellitendaten ableitet.
       </p>
       <p>
         Der <strong>Klarhimmelindex</strong> ist CSI = GHI / GHI<sub>klar</sub>. Er wird nicht begrenzt: Werte über 1
-        entstehen durch Wolkenrand-Verstärkung. Unterhalb von {DEFAULT_SCORING.csiMinClearSkyGhi} W/m² Klarhimmelstrahlung
+        entstehen durch helle Wolkenränder und über Schnee. In den Tagesbögen wird die gestrichelte Linie dann auf das
+        vorhergesagte Licht angehoben, damit sie immer die Obergrenze zeigt. Unterhalb von {DEFAULT_SCORING.csiMinClearSkyGhi} W/m² Klarhimmelstrahlung
         oder {DEFAULT_SCORING.csiMinElevation}° Sonnenhöhe ist der CSI undefiniert – das Verhältnis zweier sehr kleiner
         Zahlen wäre bedeutungslos.
       </p>

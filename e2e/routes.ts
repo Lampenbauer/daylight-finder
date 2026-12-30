@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { dimBrightDays, type Hourly } from '../tests/scenario';
+import { brightOnSunday, type Hourly } from '../tests/scenario';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', 'tests', 'fixtures', 'berlin');
 
@@ -50,10 +50,10 @@ interface Weather {
   rain?: number;
 }
 
-/** Recorded weather with two dimmed days (see `dimBrightDays`), steady wind and the given changes. */
+/** Recorded weather that gets bright on Sunday (see `brightOnSunday`), steady wind and the given changes. */
 function prepare(raw: string, { directShare, rain }: Weather = {}): { hourly: Hourly } {
   const body = JSON.parse(raw) as { hourly: Hourly };
-  body.hourly = dimBrightDays(body.hourly);
+  body.hourly = brightOnSunday(body.hourly);
   const { time } = body.hourly;
   body.hourly.wind_speed_10m = time!.map(() => 23);
   body.hourly.wind_gusts_10m = time!.map(() => 41);

@@ -78,12 +78,31 @@ out, the number of contributing families (n) goes down, and the UI shows this.
   - the Kasten–Young (1989) relative air mass
   - the site elevation reported by Open-Meteo
   - a Linke turbidity *T<sub>L</sub>*, default **3.0** and adjustable in the settings
+  - the Perez term `exp(0.01 · AM^1.8)` of the GHI formula, with the absolute air mass *AM* limited
+    to **10**
 - **Haurwitz.** Available as an alternative model.
 - **Interval averaging.** The clear-sky value is averaged over each slot from 12 sub-samples, so
   forecast and potential cover the same time span.
 - **Validation.** Tests check the solar position and clear-sky values against pvlib-python
-  reference values (Berlin at both solstices, the equator, polar night) and against Open-Meteo's
-  top-of-atmosphere radiation.
+  reference values (with `perez_enhancement=True`; Berlin at both solstices, the equator, and more),
+  against Open-Meteo's top-of-atmosphere radiation and, for a low sun, against satellite-based
+  values.
+
+**Low sun.** pvlib leaves the Perez term out by default, because it grows without bounds towards the
+horizon. Without it, however, the light of a low sun is clearly underestimated, and dull winter days
+in the north look bright. With the limit of 10, which is reached at about 5° elevation, the
+reference fits well. The table compares it with the clear-sky radiation that the DWD derives from
+satellite data (from Open-Meteo's satellite API, 21 December 2025 to 20 December 2026), at 12 places
+between Hamar in Norway and Cape Town. It shows the DWD value divided by that of the app: the
+median of the places and, in brackets, their range.
+
+| Mean sun elevation | without the Perez term | as used |
+|---|---|---|
+| 3–5° | 1.54 (1.17–1.85) | 1.00 (0.89–1.13) |
+| 5–7° | 1.41 (1.27–1.59) | 0.98 (0.94–1.09) |
+| 7–10° | 1.28 (1.22–1.37) | 0.98 (0.94–1.07) |
+| 10–15° | 1.16 (0.99–1.20) | 0.99 (0.90–1.03) |
+| above 15° | 1.01–1.06 | 0.99 |
 
 A single *T<sub>L</sub>* is a climatological approximation. Real aerosol and water-vapour loads
 vary, so the clear-sky reference, and with it the CSI, carries roughly ±10 % uncertainty.
@@ -97,7 +116,7 @@ CSI = GHI / GHI_clear
 - CSI is **undefined** (`null`) when the clear-sky GHI is below **20 W/m²** or the mean sun
   elevation is below **3°**. Near sunrise and sunset the ratio of two small numbers is meaningless.
 - CSI is **not clipped**. Values above 1 happen with cloud enhancement, when sunlit cloud edges
-  reflect extra light. They are kept and flagged.
+  reflect extra light, and over snow, which throws light back to the sky. They are kept and flagged.
 
 Typical values:
 - thick low overcast: 0.2–0.45
@@ -314,6 +333,11 @@ be checked on the data select them, for example:
 
 No language model is involved, and the same data always produce the same text.
 
+**Day arches.** The dotted line is the clear-sky GHI, the filled part the consensus GHI. Where the
+forecast is above the clear-sky value (CSI above 1, see section 5), the dotted line is raised to the
+forecast, so that it always is the upper limit. This only affects the drawing: scores, tables and
+charts use the calculated value.
+
 **Sky colour.** The sky behind the headline is an illustration of the score, not a photometric
 simulation. It runs from slate grey (score 0) to blue (score 100). The horizon turns warmer with the
 direct share of the radiation and a low sun, and hours without a score near sunrise or sunset are
@@ -401,6 +425,7 @@ From zoom level 14 on, the map shows the shadows of buildings for the selected h
 ## 15. Limitations
 
 - The clear-sky reference uses one Linke turbidity, so CSI uncertainty is about ±10 %.
+  It is larger for a sun below 5° and over snow.
 - Fog and low stratus are poorly forecast by every model.
 - Visibility comes from only some models.
 - WeatherNext 2 has no radiation.

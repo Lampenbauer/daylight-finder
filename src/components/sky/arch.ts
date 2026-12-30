@@ -33,7 +33,7 @@ export function archScale(days: DaySummary[], slots: HourSlot[]): ArchScale {
   to += gap;
   const shown = new Set(days.map((d) => d.dateKey));
   let max = 1;
-  for (const s of slots) if (shown.has(s.dateKey)) max = Math.max(max, s.sun.csGhi, s.consensus.ghi?.value ?? 0);
+  for (const s of slots) if (shown.has(s.dateKey)) max = Math.max(max, potentialGhi(s));
   return { from, to, max };
 }
 
@@ -89,7 +89,7 @@ export interface ArchCloud {
 }
 
 export interface Arch {
-  /** Clear-sky potential. */
+  /** Light possible under a clear sky, see `potentialGhi`. */
   potential: string;
   /** Forecast light, as a closed area; null when no radiation is available. */
   light: string | null;
@@ -103,6 +103,12 @@ export interface Arch {
   /** Hours that can be selected on the arch: the sun is up for at least a part of them. */
   hours: HourSlot[];
 }
+
+/**
+ * Light shown as possible (W/m²): the clear-sky value, but never less than the light that is forecast. Snow,
+ * bright cloud edges and the uncertainty of the clear-sky model can lift the forecast a little above it.
+ */
+export const potentialGhi = (s: HourSlot) => Math.max(s.sun.csGhi, s.consensus.ghi?.value ?? 0);
 
 /** Hourly values at the slot midpoints, tied to zero at sunrise and sunset. */
 function curve(day: DaySummary, hours: HourSlot[], scale: ArchScale, value: (s: HourSlot) => number | null): Point[] {
@@ -129,7 +135,7 @@ function curve(day: DaySummary, hours: HourSlot[], scale: ArchScale, value: (s: 
 export function buildArch(day: DaySummary, daySlots: HourSlot[], scale: ArchScale): Arch {
   const hours = daySlots.filter((s) => s.sun.upFraction > 0);
   if (!hours.length) return { potential: '', light: null, lightLine: null, stops: [], clouds: [], rain: [], hours };
-  const potential = smoothPath(curve(day, hours, scale, (s) => s.sun.csGhi), true);
+  const potential = smoothPath(curve(day, hours, scale, potentialGhi), true);
   const pts = curve(day, hours, scale, (s) => s.consensus.ghi?.value ?? null);
   const hasLight = hours.some((s) => s.consensus.ghi !== undefined) && pts.length > 1;
   const lightLine = hasLight ? smoothPath(pts) : null;
@@ -178,11 +184,11 @@ export function hourAt(arch: Arch, day: DaySummary, scale: ArchScale, xPercent: 
   return best;
 }
 
-/** Where the sun stands for an hour: on the clear-sky curve, or on the ground at night. */
+/** Where the sun stands for an hour: on the curve of the possible light, or on the ground at night. */
 export function sunPoint(slot: HourSlot, day: DaySummary, scale: ArchScale): Point {
   let t = slot.start + H / 2;
   if (day.sunrise !== null) t = Math.max(t, day.sunrise);
   if (day.sunset !== null) t = Math.min(t, day.sunset);
   const x = Math.max(0, Math.min(100, xOf(scale, day.start, t)));
-  return [x, yOf(scale, slot.sun.upFraction > 0 ? slot.sun.csGhi : 0)];
+  return [x, yOf(scale, slot.sun.upFraction > 0 ? potentialGhi(slot) : 0)];
 }

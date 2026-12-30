@@ -175,7 +175,7 @@ test.describe('forecast page', () => {
     await page.goto(linkTo(`${BRIGHT_DAY}T12:00Z`));
     const sun = page.getByRole('slider', { name: 'Choose an hour' });
     const sky = () => page.getByTestId('hero').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--sky-top'));
-    await expect(sun).toHaveAttribute('aria-valuetext', /^Sunday, 13:00–14:00: Daylight Score 64/);
+    await expect(sun).toHaveAttribute('aria-valuetext', /^Sunday, 13:00–14:00: Daylight Score 66/);
     const bright = await sky();
 
     await sun.press('ArrowRight');
